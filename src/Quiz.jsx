@@ -1,3 +1,4 @@
+import Bookmark from './Bookmark'
 import { useState, useEffect } from 'react'
 import {
   ArrowLeft,
@@ -129,7 +130,12 @@ function Results({ quiz, ...props }) {
             <p>{q.explanation}</p>
             {q.source && (
               <blockquote>
-                <strong>From your notes</strong>“{q.source}”
+                <strong>
+                  {quiz.document
+                    ? quiz.document.name + (q.page ? ' · Page ' + q.page : '')
+                    : 'From your notes'}
+                </strong>
+                “{q.source}”
               </blockquote>
             )}
           </article>
@@ -238,7 +244,10 @@ export default function Quiz({ quiz, ...props }) {
         {quiz.completedAt ? 'My quizzes' : 'Save and exit'}
       </a>
       <div className="quiz-heading">
-        <h2>{quiz.title}</h2>
+        <h2>
+          {quiz.title}
+          <Bookmark quiz={quiz} toggle={props.toggle} />
+        </h2>
         <span>{quiz.round ? 'Revision ' + quiz.round : quiz.difficulty}</span>
       </div>
       {quiz.completedAt ? <Results quiz={quiz} {...props} /> : <Play quiz={quiz} {...props} />}

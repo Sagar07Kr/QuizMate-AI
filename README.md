@@ -1,4 +1,14 @@
-# QuizMate AI
+# QuizMate AI 2.0
+
+Phase 1 lives on `codex/quizmate-ai-2.0`. The [assignment version](https://github.com/Sagar07Kr/QuizMate-AI/tree/main) stays on main. The screenshots below show that earlier version.
+
+## Phase 1
+
+- **Profiles and goals** — open the profile menu to set your name and weekly target. The weekly counter starts Monday in your browser's time zone and includes completed revisions.
+- **Bookmarks** — save any quiz from the library or quiz header. Open the dashboard’s saved count to view bookmarks. Search also matches PDF filenames.
+- **PDF quizzes** — select a text-based PDF up to 20 MB. Preview up to 30 consecutive pages and 12,000 characters. PDF.js extracts text locally. Only the selected text goes to Gemini. The server saves the filename, selected page range and matching excerpts with the quiz. Page numbers refer to the file’s page order. Repeated excerpts use the first matching selected page. Scanned pages need OCR first.
+- **Optional Google sign-in** — create a [Google OAuth web client](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) with JavaScript origins `http://localhost` and `http://localhost:5173`. Put `GOOGLE_CLIENT_ID=your-id.apps.googleusercontent.com` in the ignored `.env.local`, restart and open [localhost](http://localhost:5173). Use the profile menu. No client secret is needed. Google’s server library verifies the ID token before the app issues an HTTP-only session cookie. Sessions expire after 30 days or on sign-out.
+- **Data separation** — guest and Google libraries stay separate. Signing out returns to guest mode. Google profiles sync completed attempts, bookmarks and goals. Unsubmitted selections stay in local storage. MongoDB uses separate quizzes_v2, profiles_v2 and sessions_v2 collections.
 
 QuizMate helps students turn a topic or class notes into a short multiple-choice quiz. **Smart Revision** follows each mistake with a different question about the same concept. The student can check what they learned without repeating the whole quiz.
 
@@ -63,7 +73,7 @@ The default local database runs on 127.0.0.1 port 27188. The app keeps its datab
 | --- | --- |
 | Frontend | React, Vite, Tailwind CSS, Lucide icons and Recharts. The dashboard and quiz screens live in `src/`. |
 | API | Node.js and Express. `server/app.js` handles creation, history, submission and revision requests. |
-| Storage | MongoDB stores quizzes, answers, scores and the parent ID of each revision. An anonymous browser cookie identifies the study history. |
+| Storage | MongoDB stores quizzes, answers, scores and the parent ID of each revision. The server identifies the guest or signed-in session using a cookie. |
 | AI | `server/gemini.js` sends a structured request to the [Gemini API](https://ai.google.dev/gemini-api/docs/generate-content/structured-output). |
 | Grading | `server/quiz.js` shuffles options, keeps the answer key on the server until submission and computes the score. |
 
@@ -79,7 +89,7 @@ The default local database runs on 127.0.0.1 port 27188. The app keeps its datab
 
 Keep the key in the server environment. Do not put it in frontend code or commit it. Topics and pasted notes go to Google for generation. QuizMate stores the resulting questions and answers, without a separate copy of the original notes. Questions may still contain excerpts. Avoid sensitive material and check generated answers against course sources.
 
-The local prototype uses one browser profile. Clearing the cookie removes access to that history. Unfinished answers and elapsed time are stored in the browser. Using a different browser or hostname starts a separate profile. Model availability and quotas vary. If a request fails, retry or use Quick practice.
+Guest mode uses one browser profile. Clearing the cookie removes access to that history. Unfinished answers and elapsed time are stored in the browser. Using a different browser or hostname starts a separate profile. Model availability and quotas vary. If a request fails, retry or use Quick practice.
 
 ## Checks
 
@@ -94,4 +104,4 @@ The local prototype uses one browser profile. Clearing the cookie removes access
 
 The [public source code](https://github.com/Sagar07Kr/QuizMate-AI) is available for local use. The live URL, personal portfolio link and YouTube demonstration are planned for the release phase. Before public hosting, configure hosted storage, add request limits for AI generation and review browser session settings.
 
-Potential improvements include spaced review reminders, delayed recall checks and optional accounts for cross-device history.
+Potential improvements include spaced review reminders, delayed recall checks and shared study groups.

@@ -17,6 +17,24 @@ export function settings(body) {
     fail(400, 'Enter a topic between 2 and 120 characters.')
   if (mode === 'notes' && (input.length < 40 || input.length > 12000))
     fail(400, 'Paste between 40 and 12,000 characters of study notes.')
+  if (mode === 'notes' && body.pages !== undefined) {
+    const { pages, startPage, fileName } = body
+    if (
+      !Array.isArray(pages) ||
+      !pages.length ||
+      pages.length > 30 ||
+      !pages.every((p) => typeof p === 'string') ||
+      pages.join('\n').trim() !== input ||
+      !Number.isInteger(startPage) ||
+      startPage < 1 ||
+      startPage > 100000 ||
+      typeof fileName !== 'string' ||
+      fileName.length > 200 ||
+      !fileName.toLowerCase().endsWith('.pdf')
+    )
+      fail(400, 'Invalid PDF selection.')
+    return { mode, difficulty, count, input, pages, startPage, fileName }
+  }
   return { mode, difficulty, count, input }
 }
 
@@ -73,6 +91,8 @@ export function summary(quiz) {
   const missed = completedAt ? missedQuestions(quiz).map((q) => q.concept) : []
   return {
     id: _id,
+    bookmarked: !!quiz.bookmarked,
+    document: quiz.document,
     title,
     difficulty,
     round,

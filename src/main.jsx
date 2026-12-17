@@ -1,6 +1,7 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BookOpen, Brain, ChevronDown, LayoutDashboard, Moon, Sun, X } from 'lucide-react'
+import Profile from './Profile'
 import Dashboard from './Dashboard'
 import Library from './Library'
 import Quiz from './Quiz'
@@ -30,9 +31,9 @@ async function api(path, body) {
   return result
 }
 
-function Header({ page, name, rename }) {
+function Header({ page, profile, setProfile, editing, setEditing }) {
   const [dark, setDark] = useState(localStorage.getItem('theme') === 'dark')
-  const dialog = useRef(null)
+
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
     localStorage.setItem('theme', dark ? 'dark' : 'light')
@@ -59,48 +60,20 @@ function Header({ page, name, rename }) {
           >
             {dark ? <Sun /> : <Moon />}
           </button>
-          <button aria-label="Edit profile" onClick={() => dialog.current.showModal()}>
-            <b>{name[0].toUpperCase()}</b>
+          <button
+            aria-label={profile.signedIn ? 'Edit profile' : 'Guest profile and sign-in'}
+            onClick={() => setEditing(true)}
+          >
+            <b>{profile.name[0].toUpperCase()}</b>
+            <span className="text-sm font-semibold">
+              {profile.signedIn ? 'Profile' : profile.clientId ? 'Sign in' : 'Guest'}
+            </span>
             <ChevronDown size={16} />
           </button>
         </div>
-        <dialog ref={dialog} className="panel">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              const value = e.target.displayName.value.trim()
-              if (!value) return
-              rename(value)
-              localStorage.setItem('displayName', value)
-              dialog.current.close()
-            }}
-          >
-            <h2>
-              Study profile
-              <button
-                type="button"
-                aria-label="Close"
-                className="ml-auto"
-                onClick={() => dialog.current.close()}
-              >
-                <X />
-              </button>
-            </h2>
-            <label className="block mt-6" htmlFor="name">
-              Display name
-            </label>
-            <input
-              id="name"
-              name="displayName"
-              maxLength={20}
-              defaultValue={name}
-              required
-              pattern=".*\S.*"
-            />
-            <p className="note">Your profile and quiz history are linked to this browser.</p>
-            <button className="primary w-full mt-6">Save changes</button>
-          </form>
-        </dialog>
+        {editing && (
+          <Profile profile={profile} setProfile={setProfile} close={() => setEditing(false)} api={api} />
+        )}
       </div>
     </header>
   )
@@ -112,7 +85,13 @@ function App() {
   const [quiz, setQuiz] = useState(null)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
-  const [name, rename] = useState(localStorage.getItem('displayName') || 'Learner')
+  const [profile, setProfile] = useState(null)
+  const [editing, setEditing] = useState(false)
+  useEffect(() => {
+    api('/profile')
+      .then(setProfile)
+      .catch((e) => setError(e.message))
+  }, [])
   const id = page.startsWith('quiz/') && page.split('/')[1]
   useEffect(() => {
     function change() {
@@ -124,6 +103,7 @@ function App() {
     return () => window.removeEventListener('hashchange', change)
   }, [])
   useEffect(() => {
+    if (!profile) return
     let mounted = true
     document.title = (pages.find(([key]) => key === page)?.[1] || 'Quiz') + ' · QuizMate AI'
     api('/quizzes')
@@ -140,7 +120,7 @@ function App() {
     return () => {
       mounted = false
     }
-  }, [page, quiz?.completedAt])
+  }, [page, quiz?.completedAt, profile])
   async function run(action, path, body) {
     if (busy) return
     setError('')
@@ -159,10 +139,36 @@ function App() {
       setBusy('')
     }
   }
-  const props = { list, run, busy }
+  async function toggle(q) {
+    try {
+      const saved = await api('/quizzes/' + q.id + '/bookmark', { bookmarked: !q.bookmarked })
+      setList((prev) => prev.map((item) => (item.id === q.id ? saved : item)))
+      setQuiz((prev) => (prev?.id === q.id ? { ...prev, bookmarked: saved.bookmarked } : prev))
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+  if (!profile)
+    return (
+      <main className="wrap">
+        {error || 'Opening your study space…'}
+        {error && (
+          <button className="secondary mt-4" onClick={() => location.reload()}>
+            Retry
+          </button>
+        )}
+      </main>
+    )
+  const props = { list, run, busy, toggle }
   return (
     <>
-      <Header page={id ? 'quizzes' : page} name={name} rename={rename} />
+      <Header
+        page={id || page === 'saved' ? 'quizzes' : page}
+        profile={profile}
+        setProfile={setProfile}
+        editing={editing}
+        setEditing={setEditing}
+      />
       <main className="wrap">
         {error && (
           <div className="alert" role="alert">
@@ -178,10 +184,10 @@ function App() {
           ) : (
             !error && <p>Loading quiz…</p>
           )
-        ) : ['revision', 'quizzes'].includes(page) ? (
-          <Library key={page} revision={page === 'revision'} {...props} />
+        ) : ['revision', 'quizzes', 'saved'].includes(page) ? (
+          <Library saved={page === 'saved'} key={page} revision={page === 'revision'} {...props} />
         ) : (
-          <Dashboard name={name} {...props} />
+          <Dashboard name={profile.name} goal={profile.goal} edit={() => setEditing(true)} {...props} />
         )}
       </main>
     </>

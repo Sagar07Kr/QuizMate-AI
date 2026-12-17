@@ -1,9 +1,11 @@
+import { accounts } from './accounts.js'
 import express from 'express'
 import { randomUUID } from 'node:crypto'
 import { generate } from './gemini.js'
 import { settings, sampleQuiz, grade, missedQuestions, detail, summary, fail } from './quiz.js'
 
-export function createApp(quizzes) {
+export function createApp(db, verify, clientId) {
+  const { quizzes } = db
   const app = express()
   const api = express.Router()
   app.disable('x-powered-by')
@@ -12,16 +14,28 @@ export function createApp(quizzes) {
   api.use((req, res, next) => {
     res.set('Cache-Control', 'no-store')
     if (req.method === 'POST' && !req.is('application/json')) return res.sendStatus(415)
-    const id = req.headers.cookie?.match(/(?:^|; *)qm_id=([0-9a-f-]{36})(?:;|$)/)?.[1]
+    const id = req.headers.cookie?.match(/(?:^|; *)qm2_guest=([0-9a-f-]{36})(?:;|$)/)?.[1]
     req.owner = id || randomUUID()
     if (!id)
-      res.cookie('qm_id', req.owner, {
+      res.cookie('qm2_guest', req.owner, {
         httpOnly: true,
         sameSite: 'lax',
         maxAge: 31536000000,
         secure: req.secure,
       })
     next()
+  })
+  accounts(api, db, verify, clientId)
+  api.post('/quizzes/:id/bookmark', async (req, res) => {
+    const { bookmarked } = req.body || {}
+    if (typeof bookmarked !== 'boolean') fail(400, 'Choose a valid bookmark state.')
+    const quiz = await quizzes.findOneAndUpdate(
+      { _id: req.params.id, owner: req.owner },
+      { $set: { bookmarked } },
+      { returnDocument: 'after' }
+    )
+    if (!quiz) fail(404, 'Quiz not found.')
+    res.json(summary(quiz))
   })
   async function get(req) {
     const quiz = await quizzes.findOne({ _id: req.params.id, owner: req.owner })
@@ -71,7 +85,7 @@ export function createApp(quizzes) {
     const data = quiz.sample
       ? sampleQuiz(quiz.sample, missed, round)
       : await generate({ difficulty: quiz.difficulty, title: quiz.title, missed, count: missed.length })
-    await save(req, res, { ...data, title: quiz.title }, round, quiz._id)
+    await save(req, res, { ...data, title: quiz.title, document: quiz.document }, round, quiz._id)
   })
   api.use((req, res) => res.status(404).json({ error: 'Unknown operation.' }))
   api.use((err, req, res, next) => {

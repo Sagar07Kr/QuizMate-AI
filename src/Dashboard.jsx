@@ -1,3 +1,4 @@
+import PdfInput from './PdfInput'
 import { useState } from 'react'
 import {
   ArrowRight,
@@ -6,6 +7,9 @@ import {
   ChevronRight,
   CircleCheck,
   FileText,
+  FileUp,
+  Bookmark,
+  Brain,
   Layers,
   Lightbulb,
   LoaderCircle,
@@ -23,6 +27,7 @@ const suggestions = ['Photosynthesis', 'Python', 'World history']
 const levels = ['Easy', 'Medium', 'Hard']
 
 function CreateQuiz({ run, busy }) {
+  const [pdf, setPdf] = useState(null)
   const [mode, setMode] = useState('topic')
   const [topic, setTopic] = useState('')
   const [notes, setNotes] = useState('')
@@ -41,7 +46,14 @@ function CreateQuiz({ run, busy }) {
       className="panel generator"
       onSubmit={(e) => {
         e.preventDefault()
-        run('create', '/quizzes', { mode, input, count, difficulty })
+        if (mode === 'pdf' && !pdf) return
+        run(
+          'create',
+          '/quizzes',
+          mode === 'pdf'
+            ? { mode: 'notes', count, difficulty, ...pdf }
+            : { mode, input, count, difficulty }
+        )
       }}
     >
       <h2>
@@ -53,40 +65,55 @@ function CreateQuiz({ run, busy }) {
           <Lightbulb />
           By topic
         </button>
-        <button type="button" aria-pressed={!isTopic} onClick={() => setMode('notes')}>
+        <button type="button" aria-pressed={mode === 'notes'} onClick={() => setMode('notes')}>
           <FileText />
           From notes
         </button>
+        <button
+          type="button"
+          aria-pressed={mode === 'pdf'}
+          onClick={() => {
+            if (mode !== 'pdf') setPdf(null)
+            setMode('pdf')
+          }}
+        >
+          <FileUp />
+          PDF
+        </button>
       </div>
-      <div className="material">
-        <label htmlFor="material">{isTopic ? 'Quiz topic' : 'Study notes'}</label>
-        {isTopic ? (
-          <input {...props} minLength={2} maxLength={120} placeholder="e.g. The French Revolution" />
-        ) : (
-          <textarea
-            {...props}
-            minLength={40}
-            maxLength={12000}
-            rows={4}
-            placeholder="Paste your notes here (at least 40 characters)…"
-          />
-        )}
-        {isTopic ? (
-          <div className="suggestions">
-            <span>Try</span>
-            {suggestions.map((s) => (
-              <button type="button" key={s} onClick={() => setTopic(s)}>
-                {s}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <p className="note">
-            Sent to Gemini for this quiz. Leave out private details. {notes.length.toLocaleString()} /
-            12,000
-          </p>
-        )}
-      </div>
+      {mode === 'pdf' ? (
+        <PdfInput onChange={setPdf} />
+      ) : (
+        <div className="material">
+          <label htmlFor="material">{isTopic ? 'Quiz topic' : 'Study notes'}</label>
+          {isTopic ? (
+            <input {...props} minLength={2} maxLength={120} placeholder="e.g. The French Revolution" />
+          ) : (
+            <textarea
+              {...props}
+              minLength={40}
+              maxLength={12000}
+              rows={4}
+              placeholder="Paste your notes here (at least 40 characters)…"
+            />
+          )}
+          {isTopic ? (
+            <div className="suggestions">
+              <span>Try</span>
+              {suggestions.map((s) => (
+                <button type="button" key={s} onClick={() => setTopic(s)}>
+                  {s}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="note">
+              Sent to Gemini for this quiz. Leave out private details. {notes.length.toLocaleString()} /
+              12,000
+            </p>
+          )}
+        </div>
+      )}
       <fieldset>
         <legend>Difficulty</legend>
         <div className="options">
@@ -117,7 +144,7 @@ function CreateQuiz({ run, busy }) {
           ))}
         </div>
       </fieldset>
-      <button className="primary w-full" disabled={!!busy}>
+      <button className="primary w-full" disabled={!!busy || (mode === 'pdf' && !pdf)}>
         {busy === 'create' ? (
           <>
             <LoaderCircle className="animate-spin" />
@@ -194,19 +221,61 @@ function Practice({ run, busy }) {
   )
 }
 
-export default function Dashboard({ list, name, run, busy }) {
+function Week({ list, goal, edit }) {
+  const start = new Date()
+  start.setHours(0, 0, 0, 0)
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7))
+  const week = list.filter((q) => q.completedAt && new Date(q.completedAt) >= start)
+  const parents = new Set(list.map((q) => q.parent))
+  const due = list
+    .filter((q) => !parents.has(q.id))
+    .reduce((n, q) => n + (!q.completedAt && q.round ? q.count : q.missed.length), 0)
+  const saved = list.filter((q) => q.bookmarked).length
+  return (
+    <section className="week panel">
+      <button className="weekly" onClick={edit} title="Edit weekly goal">
+        <Target size={20} />
+        <span>Weekly goal</span>
+        <strong>
+          {week.length} / {goal}
+        </strong>
+        <span className="meter">
+          <i style={{ width: Math.min(100, (week.length / goal) * 100) + '%' }} />
+        </span>
+      </button>
+      <a href="#revision">
+        <Brain size={19} />
+        {due} to revise
+      </a>
+      <a href="#saved">
+        <Bookmark size={18} />
+        {saved} saved
+      </a>
+    </section>
+  )
+}
+
+export default function Dashboard({ list, name, run, busy, goal, edit }) {
   const unfinished = list.find((q) => !q.completedAt)
   return (
     <>
       <section className="hero">
         <div>
           <h1>
-            Ready to learn, <span>{name}?</span>
+            Ready to learn
+            {name === 'Learner' ? (
+              '?'
+            ) : (
+              <>
+                , <span>{name}?</span>
+              </>
+            )}
           </h1>
-          <p>Turn any topic or your notes into a personalized quiz.</p>
+          <p>Turn a topic, notes or a PDF into a personalized quiz.</p>
         </div>
         <img src="/study.svg" alt="" />
       </section>
+      <Week list={list} goal={goal} edit={edit} />
       {unfinished && (
         <a className="resume" href={'#quiz/' + unfinished.id}>
           <BookOpen size={19} />

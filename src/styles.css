@@ -1086,3 +1086,147 @@ aside .practice {
     grid-template-columns: 1fr;
   }
 }
+.week.panel,
+.week button,
+.week a,
+.file-title,
+.save-quiz,
+.account,
+.upload {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.week.panel {
+  margin: -6px 0 20px;
+  padding: 15px 24px;
+  font-weight: 650;
+  gap: 0;
+  border-radius: 16px;
+}
+.week button {
+  flex: 1;
+  justify-content: flex-start;
+}
+.week svg,
+.week strong,
+.week a:hover,
+.weekly:hover,
+.save-quiz:hover,
+.save-quiz[aria-pressed='true'],
+.upload svg {
+  color: var(--accent);
+}
+.week a {
+  border-left: 1px solid var(--border);
+  padding: 2px 5%;
+  justify-content: center;
+}
+.meter {
+  flex: 1;
+  max-width: 300px;
+  margin: 0 8% 0 5px;
+  background: var(--sub);
+  height: 8px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #8c66ff, #6643dc);
+  border-radius: 10px;
+}
+.account {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  flex-direction: column;
+  font-size: 13px;
+}
+.account [role='alert'] {
+  color: #d65254;
+}
+.save-quiz {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  justify-content: center;
+  color: var(--muted);
+  flex: none;
+}
+.save-quiz:hover,
+.save-quiz[aria-pressed='true'] {
+  background: var(--hover);
+}
+.upload {
+  position: relative;
+  border: 1.5px dashed var(--active);
+  border-radius: 13px;
+  background: var(--hover);
+  cursor: pointer;
+  padding: 25px 10px;
+  flex-direction: column;
+  text-align: center;
+}
+.upload:focus-within {
+  outline: 2px solid var(--accent);
+}
+.upload small {
+  font-weight: 500;
+}
+.pdf-input details {
+  background: var(--sub);
+  border-radius: 10px;
+  padding: 12px;
+}
+.pdf-input summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--accent);
+}
+.pdf-input details p {
+  max-height: 180px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  margin-top: 10px;
+}
+.file-title small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+@media (max-width: 740px) {
+  .week.panel {
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    font-size: 13px;
+    row-gap: 10px;
+  }
+  .week .weekly {
+    flex-basis: 100%;
+  }
+  .week .meter {
+    margin: 0;
+    max-width: none;
+  }
+  .week a {
+    width: 50%;
+    padding: 3px 0;
+  }
+  .week a:first-of-type {
+    border: none;
+  }
+  .segmented button {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .segmented svg {
+    width: 15px;
+  }
+}
+@media (max-width: 360px) {
+  .segmented svg {
+    display: none;
+  }
+}

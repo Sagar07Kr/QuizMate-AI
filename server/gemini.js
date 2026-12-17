@@ -69,7 +69,17 @@ export function validateQuiz(value, count, missed, notes) {
   return { title: value.title.trim().slice(0, 90), questions }
 }
 
-export async function generate({ input, mode, difficulty, count, missed, title }) {
+export async function generate({
+  input,
+  mode,
+  difficulty,
+  count,
+  missed,
+  title,
+  pages,
+  startPage,
+  fileName,
+}) {
   const key = process.env.GEMINI_API_KEY?.trim()
   if (!key)
     fail(503, 'AI generation needs a Gemini key in .env. You can start a Quick practice quiz now.')
@@ -135,5 +145,13 @@ export async function generate({ input, mode, difficulty, count, missed, title }
   } catch {
     fail(502, 'Gemini returned no usable quiz. Try another topic or shorter notes.')
   }
-  return { ...validateQuiz(value, count, missed, mode === 'notes' ? input : undefined), difficulty }
+  const quiz = validateQuiz(value, count, missed, mode === 'notes' ? input : undefined)
+  if (pages) quiz.document = { name: fileName, start: startPage, end: startPage + pages.length - 1 }
+  quiz.questions.forEach((q, i) => {
+    if (pages && q.source) {
+      const index = pages.findIndex((page) => page.includes(q.source))
+      if (index >= 0) q.page = startPage + index
+    } else if (missed?.[i]?.page) q.page = missed[i].page
+  })
+  return { ...quiz, difficulty }
 }

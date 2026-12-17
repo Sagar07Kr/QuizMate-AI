@@ -4,7 +4,7 @@ import { openDatabase } from './database.js'
 import { createApp } from './app.js'
 
 const db = await openDatabase()
-const app = createApp(db.quizzes)
+const app = createApp(db)
 const server = createServer(app)
 let vite
 if (process.argv.includes('--production')) {

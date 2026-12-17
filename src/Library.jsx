@@ -1,19 +1,24 @@
+import Bookmark from './Bookmark'
 import { lazy, Suspense, useState } from 'react'
 import { ArrowRight, BookOpen, Brain, Sparkles } from 'lucide-react'
 import { Revise } from './Quiz'
 const Trend = lazy(() => import('./Trend'))
 
-export default function Library({ revision, list, ...props }) {
+export default function Library({ revision, list, saved, ...props }) {
   const [query, setQuery] = useState('')
-  const [status, setStatus] = useState('All quizzes')
+  const [status, setStatus] = useState(saved ? 'Bookmarked' : 'All quizzes')
   const parents = new Set(list.map((q) => q.parent))
   const items = revision
     ? list.filter((q) => !parents.has(q.id) && (q.missed.length || (q.round && !q.completedAt)))
     : list.filter(
         (q) =>
-          (q.title + ' ' + q.missed.join(' ')).toLowerCase().includes(query.trim().toLowerCase()) &&
+          (q.title + ' ' + (q.document?.name || '') + ' ' + q.missed.join(' '))
+            .toLowerCase()
+            .includes(query.trim().toLowerCase()) &&
           (status === 'All quizzes' ||
             (status === 'In progress' && !q.completedAt) ||
+            (status === 'Bookmarked' && q.bookmarked) ||
+            (status === 'PDF' && q.document) ||
             (status === 'Completed' && q.completedAt) ||
             (status === 'Revisions' && q.round > 0))
       )
@@ -23,7 +28,7 @@ export default function Library({ revision, list, ...props }) {
       <p className="mt-2 mb-7">
         {revision
           ? 'Practice missed concepts with a new question for each mistake.'
-          : 'Resume a quiz or review your previous answers on this browser.'}
+          : 'Resume a quiz or review your previous answers.'}
       </p>
       {!revision && (
         <Suspense fallback={null}>
@@ -40,7 +45,7 @@ export default function Library({ revision, list, ...props }) {
             onChange={(e) => setQuery(e.target.value)}
           />
           <select aria-label="Filter quizzes" value={status} onChange={(e) => setStatus(e.target.value)}>
-            {['All quizzes', 'In progress', 'Completed', 'Revisions'].map((s) => (
+            {['All quizzes', 'In progress', 'Completed', 'Bookmarked', 'PDF', 'Revisions'].map((s) => (
               <option key={s}>{s}</option>
             ))}
           </select>
@@ -86,7 +91,15 @@ export default function Library({ revision, list, ...props }) {
               })}{' '}
               · {q.difficulty} · {q.round ? 'Revision ' + q.round : q.sample ? 'Practice' : 'AI quiz'}
             </small>
-            <h3>{q.title}</h3>
+            <div className="flex items-center gap-2">
+              <h3>{q.title}</h3>
+              <Bookmark quiz={q} toggle={props.toggle} />
+            </div>
+            {q.document && (
+              <small>
+                {q.document.name} · pp. {q.document.start}–{q.document.end}
+              </small>
+            )}
             {revision && q.completedAt ? (
               <p>
                 {q.missed.length} missed · {[...new Set(q.missed)].join(', ')}

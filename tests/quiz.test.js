@@ -85,3 +85,25 @@ test('only display excerpts found in the supplied notes, and only after submitti
   assert.equal(validateQuiz(value, 1, undefined, 'Unrelated notes').questions[0].source, undefined)
   assert.equal(validateQuiz(value, 1).questions[0].source, undefined)
 })
+
+test('PDF selection validates filename, page count and matching text', () => {
+  const body = {
+    mode: 'notes',
+    difficulty: 'Easy',
+    count: 5,
+    pages: ['First page with selectable text', 'Second page with new text'],
+    fileName: 'week1.pdf',
+    startPage: 4,
+  }
+  body.input = body.pages.join('\n')
+  assert.deepEqual(settings(body), body)
+  for (const patch of [
+    { pages: [] },
+    { pages: ['tampered'] },
+    { startPage: -1 },
+    { fileName: 'x.exe' },
+    { pages: Array(31).fill('hello') },
+  ]) {
+    assert.throws(() => settings({ ...body, ...patch }), { status: 400 })
+  }
+})
