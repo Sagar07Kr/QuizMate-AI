@@ -112,7 +112,7 @@ function App() {
   const [quiz, setQuiz] = useState(null)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
-  const [name, rename] = useState(localStorage.getItem('displayName') || 'Sagar')
+  const [name, rename] = useState(localStorage.getItem('displayName') || 'Learner')
   const id = page.startsWith('quiz/') && page.split('/')[1]
   useEffect(() => {
     function change() {
@@ -179,7 +179,7 @@ function App() {
             !error && <p>Loading quiz…</p>
           )
         ) : ['revision', 'quizzes'].includes(page) ? (
-          <Library revision={page === 'revision'} {...props} />
+          <Library key={page} revision={page === 'revision'} {...props} />
         ) : (
           <Dashboard name={name} {...props} />
         )}

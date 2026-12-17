@@ -75,3 +75,13 @@ test('revision rejects repeated prompts and unexpected concepts', () => {
   assert.throws(() => validateQuiz(value, 1, [quiz.questions[1]]), { status: 502 })
   assert.equal(validateQuiz(value, 1, [{ ...q, prompt: 'Other prompt' }]).questions.length, 1)
 })
+
+test('only display excerpts found in the supplied notes, and only after submitting', () => {
+  const notes = 'Mercury is the closest planet to the Sun.'
+  const value = { title: 'Space', questions: [{ ...quiz.questions[0], excerpt: notes }] }
+  const result = validateQuiz(value, 1, undefined, notes)
+  assert.equal(result.questions[0].source, notes)
+  assert.equal(detail(result).questions[0].source, undefined)
+  assert.equal(validateQuiz(value, 1, undefined, 'Unrelated notes').questions[0].source, undefined)
+  assert.equal(validateQuiz(value, 1).questions[0].source, undefined)
+})

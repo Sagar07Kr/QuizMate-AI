@@ -77,16 +77,14 @@ export function createApp(quizzes) {
   api.use((err, req, res, next) => {
     const status = err.status || 500
     if (status === 500) console.error('Database operation failed:', err.name)
-    res
-      .status(status)
-      .json({
-        error:
-          status === 500
-            ? 'Unable to save or load your quiz. Try again.'
-            : err.type
-              ? 'Invalid request. Check the size and format of your input.'
-              : err.message,
-      })
+    res.status(status).json({
+      error:
+        status === 500
+          ? 'Unable to save or load your quiz. Try again.'
+          : err.type
+            ? 'Invalid request. Check the size and format of your input.'
+            : err.message,
+    })
   })
   return app
 }

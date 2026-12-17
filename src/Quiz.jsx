@@ -44,7 +44,36 @@ export function Revise({ quiz, list, run, busy }) {
   )
 }
 
+function Recovery({ quiz, list }) {
+  const parent = list.find((item) => item.id === quiz.parent)
+  if (!parent) return null
+  const pending = new Set(quiz.missed)
+  const recovered = [...new Set(parent.missed)].filter((name) => !pending.has(name))
+  return (
+    <div className="recovery">
+      <h3>Revision progress</h3>
+      <p>
+        {parent.missed.length} missed before · {quiz.missed.length} remaining
+      </p>
+      <div className="track">
+        <div style={{ width: (100 * quiz.score) / quiz.count + '%' }} />
+      </div>
+      {recovered.length > 0 && (
+        <div className="flex items-center gap-2">
+          <CircleCheck size={18} className="correct" />
+          Correct this round — {recovered.join(', ')}
+        </div>
+      )}
+      <a className="back" href={'#quiz/' + parent.id}>
+        <ArrowLeft size={16} />
+        Compare with previous answers
+      </a>
+    </div>
+  )
+}
+
 function Results({ quiz, ...props }) {
+  const [onlyMissed, setOnlyMissed] = useState(false)
   const { questions, answers, score, count, seconds, missed } = quiz
   return (
     <>
@@ -56,6 +85,7 @@ function Results({ quiz, ...props }) {
         <p>
           {score} of {count} correct · {clock(seconds)} elapsed
         </p>
+        {quiz.parent && <Recovery quiz={quiz} list={props.list} />}
         {missed.length > 0 && (
           <div className="focus-box">
             <h3>Focus for your next round</h3>
@@ -70,9 +100,21 @@ function Results({ quiz, ...props }) {
           </a>
         )}
       </section>
-      <h2 className="mt-8 mb-4">Answer review</h2>
+      <div className="mt-8 mb-4 flex flex-wrap justify-between items-center gap-2">
+        <h2>Answer review</h2>
+        {missed.length > 0 && (
+          <button
+            className="secondary"
+            aria-pressed={onlyMissed}
+            onClick={() => setOnlyMissed(!onlyMissed)}
+          >
+            {onlyMissed ? 'Show all answers' : 'Missed only (' + missed.length + ')'}
+          </button>
+        )}
+      </div>
       {questions.map((q, i) => {
         const right = answers[i] === q.answer
+        if (onlyMissed && right) return null
         return (
           <article className="panel review mb-4" key={i}>
             <div className={right ? 'correct' : 'incorrect'}>
@@ -85,6 +127,11 @@ function Results({ quiz, ...props }) {
             {!right && <p>Your answer — {q.options[answers[i]]}</p>}
             <p className="font-bold">Correct answer — {q.options[q.answer]}</p>
             <p>{q.explanation}</p>
+            {q.source && (
+              <blockquote>
+                <strong>From your notes</strong>“{q.source}”
+              </blockquote>
+            )}
           </article>
         )
       })}

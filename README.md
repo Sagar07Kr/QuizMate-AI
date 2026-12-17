@@ -10,6 +10,8 @@ A student preparing for a test can spend an entire evening rereading a chapter w
 
 For example, a student who confuses the inputs and outputs of photosynthesis gets an explanation and a new question about what a plant needs to make sugar. Getting it right clears that concept from the current revision queue. The original result stays in the student's history.
 
+[Roediger and Karpicke’s 2006 study](https://pubmed.ncbi.nlm.nih.gov/16507066/) found that students who practised recall retained more on delayed tests than students who repeatedly studied the material. That finding motivates the practice loop. The study did not evaluate QuizMate. A correct follow-up shows success on that question, and a later test would help measure lasting recall.
+
 ## Startup and open-source research
 
 [Mindmax raised £2.5 million in pre-seed funding, reported on 5 November 2026](https://www.eu.vc/p/mindmax-raises-2-5m-ai-tutor). The startup serves people preparing for professional exams or learning workplace skills. Its tutor adapts short lessons to the learner's progress. Its [Google Play listing](https://play.google.com/store/apps/details?id=com.mindmax.prod) shows in-app purchases, a way to monetize individual learners.
@@ -18,14 +20,25 @@ QuizMate adapts the idea of personalized follow-up practice to a browser-based, 
 
 [SurveyJS Form Library](https://github.com/surveyjs/survey-library) is an MIT-licensed reference for representing questions and choices as structured data. QuizMate uses its own React question components and Express grading logic. SurveyJS is a research reference, with no runtime dependency or copied template.
 
+### Design choices
+
+| Student need | Mindmax approach | QuizMate implementation |
+| --- | --- | --- |
+| Study a specific subject | Set a goal and follow personalized lessons | Paste lecture notes or enter a topic and choose the session length |
+| Work through a mistake | Adjust later lessons using learner responses | Use the selected wrong answer to generate a new scenario about the same concept |
+| See what changed | Track progress through lessons | Compare a revision with its parent and see the exact concepts still outstanding |
+
+A useful pilot would ask students to try a five-question quiz, complete one revision, then answer unseen questions on the same concepts a week later. Track revision completion and delayed accuracy separately. These are proposed measures, with no student outcomes claimed.
+
 ## Features
 
 - **Create a quiz** from a topic or 40–12,000 characters of notes. Choose Easy, Medium or Hard and 5, 10, 15 or 20 questions.
 - **Quick practice** offers three five-question quizzes with paired revision questions. These work without a Gemini key.
 - **Take a quiz** with an elapsed timer, question navigation and automatic local progress saving. Leave and resume from the same browser.
+- **Check the source** in notes mode. The server only displays an excerpt when the exact text occurs in the supplied notes. A matching passage helps students check the answer but cannot guarantee factual correctness.
 - **Review answers** with a percentage score, the correct choice and an explanation for each question.
-- **Smart Revision** creates one follow-up per mistake. Only outstanding items continue to the next round.
-- **My quizzes** stores original and revision attempts. The chart shows up to ten recent scores after two completed attempts. Dashboard accuracy is total correct answers divided by total questions across all completed attempts.
+- **Smart Revision** creates one follow-up per mistake. Only outstanding items continue to the next round. Compare previous answers, see which concepts were answered correctly this time, or filter the review to missed answers.
+- **My quizzes** stores original and revision attempts. Search by title or missed concept and filter by completion status or revision. The chart shows up to ten recent scores after two completed attempts. Dashboard accuracy is total correct answers divided by total questions across all completed attempts.
 - Switch between light and dark themes. Click the profile initial to change the greeting.
 
 | Answer review | Score history |
@@ -75,8 +88,10 @@ The local prototype uses one browser profile. Clearing the cookie removes access
 - `npm run test:live` uses the configured Gemini key to generate a small quiz and one revision. This consumes API quota.
 - `npm run format` formats the source and tests with Prettier.
 
+[Presentation guide and reproducible demo](docs/demo.md)
+
 ## Release status and future scope
 
-The [public source code](https://github.com/Sagar07Kr/QuizMate-AI) is available for local use. The live URL, personal portfolio link and YouTube demonstration are planned for the release phase. Before public hosting, configure hosted storage, add request limits for AI generation and replace the local greeting default with profile setup.
+The [public source code](https://github.com/Sagar07Kr/QuizMate-AI) is available for local use. The live URL, personal portfolio link and YouTube demonstration are planned for the release phase. Before public hosting, configure hosted storage, add request limits for AI generation and review browser session settings.
 
-Potential improvements include spaced review reminders, source references for notes-based answers and optional accounts for cross-device history.
+Potential improvements include spaced review reminders, delayed recall checks and optional accounts for cross-device history.

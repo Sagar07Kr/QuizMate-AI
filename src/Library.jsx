@@ -1,13 +1,22 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { ArrowRight, BookOpen, Brain, Sparkles } from 'lucide-react'
 import { Revise } from './Quiz'
 const Trend = lazy(() => import('./Trend'))
 
 export default function Library({ revision, list, ...props }) {
+  const [query, setQuery] = useState('')
+  const [status, setStatus] = useState('All quizzes')
   const parents = new Set(list.map((q) => q.parent))
   const items = revision
     ? list.filter((q) => !parents.has(q.id) && (q.missed.length || (q.round && !q.completedAt)))
-    : list
+    : list.filter(
+        (q) =>
+          (q.title + ' ' + q.missed.join(' ')).toLowerCase().includes(query.trim().toLowerCase()) &&
+          (status === 'All quizzes' ||
+            (status === 'In progress' && !q.completedAt) ||
+            (status === 'Completed' && q.completedAt) ||
+            (status === 'Revisions' && q.round > 0))
+      )
   return (
     <div className="narrow">
       <h1>{revision ? 'Smart Revision' : 'My quizzes'}</h1>
@@ -21,7 +30,37 @@ export default function Library({ revision, list, ...props }) {
           <Trend list={list} />
         </Suspense>
       )}
-      {!items.length && (
+      {!revision && list.length > 0 && (
+        <div className="filters mb-5">
+          <input
+            aria-label="Search quizzes"
+            type="search"
+            placeholder="Search titles or missed concepts"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <select aria-label="Filter quizzes" value={status} onChange={(e) => setStatus(e.target.value)}>
+            {['All quizzes', 'In progress', 'Completed', 'Revisions'].map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </div>
+      )}
+      {!items.length && !revision && list.length > 0 && (
+        <div className="panel empty">
+          <h2>No matches</h2>
+          <button
+            className="secondary mt-4"
+            onClick={() => {
+              setStatus('All quizzes')
+              setQuery('')
+            }}
+          >
+            Clear filters
+          </button>
+        </div>
+      )}
+      {!items.length && (revision || !list.length) && (
         <div className="panel empty">
           {revision ? <Brain /> : <BookOpen />}
           <h2>{revision ? 'No mistakes to revisit' : 'No quizzes yet'}</h2>
