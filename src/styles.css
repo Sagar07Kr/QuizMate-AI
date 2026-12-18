@@ -1460,3 +1460,71 @@ aside .practice {
     gap: 4px;
   }
 }
+.planner-line,
+.streak {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.streak {
+  color: var(--accent);
+  background: var(--hover);
+  border-radius: 30px;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 7px 12px;
+  gap: 5px;
+}
+.review-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0;
+}
+.review-week button {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  background: var(--sub);
+  padding: 10px 0;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.review-week b {
+  font-size: 18px;
+}
+.review-week button span:last-child {
+  color: var(--accent);
+}
+.review-week button:hover,
+.review-week [aria-current='date'] {
+  border-color: var(--accent);
+  background: var(--hover);
+}
+.review-week [aria-pressed='true'],
+.review-week [aria-pressed='true'] span:last-child {
+  background: var(--accent);
+  color: var(--card);
+}
+@media (max-width: 520px) {
+  .planner.panel {
+    padding: 16px 12px;
+  }
+  .review-week {
+    gap: 3px;
+  }
+  .review-week button {
+    font-size: 10px;
+    border-radius: 8px;
+  }
+  .review-week b {
+    font-size: 15px;
+  }
+  .planner-line strong {
+    font-size: 12px;
+  }
+}

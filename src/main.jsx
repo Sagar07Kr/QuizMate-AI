@@ -82,7 +82,18 @@ function Header({ page, profile, setProfile, editing, setEditing }) {
 
 function App() {
   const [page, setPage] = useState(route)
-  const [plans, setPlans] = useState([])
+  const [schedule, setPlans] = useState([])
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const tick = () => setNow(Date.now())
+    const timer = setInterval(tick, 30000)
+    window.addEventListener('focus', tick)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('focus', tick)
+    }
+  }, [])
+  const plans = schedule.map((plan) => ({ ...plan, due: plan.due || Date.parse(plan.dueAt) <= now }))
   const [list, setList] = useState([])
   const [quiz, setQuiz] = useState(null)
   const [busy, setBusy] = useState('')

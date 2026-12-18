@@ -1,4 +1,4 @@
-import { Plan } from './Study'
+import Planner from './Planner'
 import Bookmark from './Bookmark'
 import { lazy, Suspense, useState } from 'react'
 import { ArrowRight, BookOpen, Brain, Sparkles } from 'lucide-react'
@@ -31,8 +31,8 @@ export default function Library({ revision, list, saved, ...props }) {
           ? 'Review mistakes first. Successful recall rounds extend the time between reviews.'
           : 'Resume a quiz or review your previous answers.'}
       </p>
-      {revision &&
-        props.plans.map((plan) => <Plan key={plan.id} plan={plan} run={props.run} busy={props.busy} />)}
+      {revision && (!!props.plans.length || !!items.length) && <Planner list={list} {...props} />}
+      {revision && !!items.length && <h3 className="mb-4">In progress</h3>}
       {!revision && (
         <Suspense fallback={null}>
           <Trend list={list} />

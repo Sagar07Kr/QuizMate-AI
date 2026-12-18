@@ -2,6 +2,12 @@
 
 Development continues on `codex/quizmate-ai-2.0`. The [assignment version](https://github.com/Sagar07Kr/QuizMate-AI/tree/main) stays on main. The screenshots below show that earlier version.
 
+## Phase 4 — study calendar
+
+Open **Smart Revision** after completing a quiz. Select a date to filter reviews or use the arrows to browse upcoming weeks. Today includes overdue rounds. Unfinished rounds appear separately. Streaks count local days with at least one submission. Yesterday’s streak remains active until today ends.
+
+**Export reminders** downloads future reviews as a single .ics file. Import it in a calendar app to create 15-minute events with a reminder at each due time. Notification behavior depends on the calendar app. The export excludes quiz titles and answers. It is a snapshot, so remove outdated events when a schedule changes. No email service or additional API key is needed.
+
 ## Phase 3 — quiz challenges
 
 1. Complete an original quiz and open **Challenges**. Select the quiz and create an invite code. Each original quiz can host one challenge.
