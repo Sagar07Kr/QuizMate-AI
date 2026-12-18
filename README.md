@@ -2,6 +2,15 @@
 
 Development continues on `codex/quizmate-ai-2.0`. The [assignment version](https://github.com/Sagar07Kr/QuizMate-AI/tree/main) stays on main. The screenshots below show that earlier version.
 
+## Phase 3 — quiz challenges
+
+1. Complete an original quiz and open **Challenges**. Select the quiz and create an invite code. Each original quiz can host one challenge.
+2. Share the 12-character code with someone signed in to the same server. For a local demo, use a second account in a private browser window.
+3. The second learner joins and gets a saved copy with shuffled answer choices. Opening the code again resumes that attempt. After submission, select **View leaderboard**. Use **Refresh** to see new scores. Equal scores share a rank.
+4. The host can permanently close invites. Existing players keep their attempts and can still finish. Hosts do not compete.
+
+Anyone signed in with the code can join while invitations are open. Check the title, concepts, questions, choices and explanations for sensitive information before sharing. The copy omits document metadata, saved source excerpts and the host’s answers. Leaderboards use player numbers. Joining and scoring need no external API key.
+
 ## Phase 2
 
 - **Study plan** — the dashboard recommends the next round. Smart Revision lists missed concepts first, then scheduled reviews. Resume an unfinished round there. The server calculates each learner’s schedule from their MongoDB submissions.

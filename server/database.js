@@ -52,6 +52,14 @@ export async function openDatabase() {
     await users.createIndex({ email: 1 }, { unique: true })
     await sessions.createIndex({ expires: 1 }, { expireAfterSeconds: 0 })
     await quizzes.createIndex({ owner: 1, createdAt: -1 })
+    await quizzes.createIndex(
+      { invite: 1 },
+      { unique: true, partialFilterExpression: { invite: { $type: 'string' } } }
+    )
+    await quizzes.createIndex(
+      { challenge: 1, owner: 1 },
+      { unique: true, partialFilterExpression: { challenge: { $type: 'string' } } }
+    )
     // Two tabs starting the same revision should share one round.
     await quizzes.createIndex(
       { owner: 1, parent: 1 },

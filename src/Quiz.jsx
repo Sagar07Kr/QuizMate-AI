@@ -88,6 +88,11 @@ function Results({ quiz, ...props }) {
         <p>
           {score} of {count} correct · {clock(seconds)} elapsed
         </p>
+        {quiz.challenge && (
+          <a className="secondary mt-4" href="#challenges">
+            View leaderboard
+          </a>
+        )}
         {quiz.parent && <Recovery quiz={quiz} list={props.list} />}
         {missed.length > 0 && (
           <div className="focus-box">

@@ -91,6 +91,7 @@ export function summary(quiz) {
   const missed = completedAt ? missedQuestions(quiz).map((q) => q.concept) : []
   return {
     id: _id,
+    challenge: !!quiz.challenge,
     recall: !!quiz.recall,
     bookmarked: !!quiz.bookmarked,
     document: quiz.document,

@@ -119,4 +119,41 @@ test('MongoDB accounts, admin permissions, profile persistence, bookmarks and gr
   assert.equal(practice.count, 5)
   assert.equal((await request(recall, {})).data.id, practice.id)
   assert.deepEqual(await plans(), [])
+  const host = (action, body) => call('challenges' + action, body, login.cookie)
+  const player = (action, body) => call('challenges' + action, body, second.cookie)
+  assert.equal((await call('challenges')).status, 401)
+  assert.equal((await player('', { id: q.id })).status, 409)
+  const {
+    data: { code },
+    status: created,
+  } = await host('', { id: q.id })
+  assert.equal(created, 201)
+  assert.match(code, /^[A-F0-9]{12}$/)
+  assert.equal((await host('/join', { code })).status, 400)
+  assert.deepEqual((await player('')).data, [])
+  const [a, b] = await Promise.all([
+    player('/join', { code }),
+    player('/join', { code: code.toLowerCase() }),
+  ])
+  assert.equal(a.status, 200)
+  assert.equal(b.status, 200)
+  assert.equal(a.data.id, b.data.id)
+  assert.equal(a.data.questions[0].answer, undefined)
+  assert.equal((await request('/' + a.data.id)).status, 404)
+  assert.equal((await player('/close', { id: q.id })).status, 404)
+  assert.equal((await host('')).data[0].joined, 1)
+  assert.equal((await host('/close', { id: q.id })).status, 200)
+  assert.equal((await player('/join', { code })).status, 404)
+  const attempt = await quizzes.findOne({ _id: a.data.id })
+  const submission = await request(
+    '/' + attempt._id + '/submit',
+    { answers: attempt.questions.map((item) => item.answer) },
+    second.cookie
+  )
+  assert.equal(submission.data.score, 5)
+  assert.deepEqual((await host('')).data[0].results, [{ rank: 1, number: 1, score: 5, me: false }])
+  const [room] = (await player('')).data
+  assert.equal(room.results[0].me, true)
+  assert.equal(room.code, undefined)
+  assert.equal((await player('', { id: attempt._id })).status, 409)
 })

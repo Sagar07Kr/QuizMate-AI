@@ -1,3 +1,4 @@
+import { challenges } from './challenges.js'
 import { nextLevel, studyPlans, tutor } from './learning.js'
 import { accounts } from './accounts.js'
 import express from 'express'
@@ -13,6 +14,7 @@ export function createApp(db) {
   app.use('/api', api)
   api.use(express.json({ limit: '64kb' }))
   accounts(api, db)
+  challenges(api, quizzes)
   api.post('/quizzes/:id/bookmark', async (req, res) => {
     const { bookmarked } = req.body || {}
     if (typeof bookmarked !== 'boolean') fail(400, 'Choose a valid bookmark state.')

@@ -1,7 +1,8 @@
+import Challenges from './Challenges'
 import { SignIn, Admin } from './SignIn'
 import { useState, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BookOpen, Brain, ChevronDown, LayoutDashboard, Moon, Sun, X } from 'lucide-react'
+import { BookOpen, Brain, Trophy, ChevronDown, LayoutDashboard, Moon, Sun, X } from 'lucide-react'
 import Profile from './Profile'
 import Dashboard from './Dashboard'
 import Library from './Library'
@@ -13,6 +14,7 @@ const pages = [
   ['home', 'Dashboard', LayoutDashboard],
   ['quizzes', 'My quizzes', BookOpen],
   ['revision', 'Smart Revision', Brain],
+  ['challenges', 'Challenges', Trophy],
 ]
 const route = () => location.hash.slice(1) || 'home'
 
@@ -193,6 +195,8 @@ function App() {
         )}
         {page === 'admin' && profile.role === 'admin' ? (
           <Admin api={api} />
+        ) : page === 'challenges' ? (
+          <Challenges {...props} />
         ) : id ? (
           quiz?.id === id ? (
             <Quiz quiz={quiz} key={id} {...props} />
