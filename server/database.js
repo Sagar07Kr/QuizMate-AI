@@ -47,8 +47,9 @@ export async function openDatabase() {
     if (child && child.exitCode !== null) throw new Error('Check .local/mongo.log')
     const db = client.db()
     const quizzes = db.collection('quizzes_v2')
-    const profiles = db.collection('profiles_v2')
+    const users = db.collection('users_v2')
     const sessions = db.collection('sessions_v2')
+    await users.createIndex({ email: 1 }, { unique: true })
     await sessions.createIndex({ expires: 1 }, { expireAfterSeconds: 0 })
     await quizzes.createIndex({ owner: 1, createdAt: -1 })
     // Two tabs starting the same revision should share one round.
@@ -56,7 +57,7 @@ export async function openDatabase() {
       { owner: 1, parent: 1 },
       { unique: true, partialFilterExpression: { parent: { $type: 'string' } } }
     )
-    return { quizzes, profiles, sessions, close }
+    return { quizzes, users, sessions, close }
   } catch (error) {
     await close()
     throw error

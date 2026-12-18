@@ -1,17 +1,14 @@
-import { createHash, randomBytes } from 'node:crypto'
-import { OAuth2Client } from 'google-auth-library'
+import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto'
+import { promisify } from 'node:util'
 import { fail } from './quiz.js'
 
-const google = new OAuth2Client()
-const lifetime = 30 * 86400000
-const hash = (value) => createHash('sha256').update(value).digest('hex')
+const derive = promisify(scrypt)
+const lifetime = 7 * 86400000
+const hash = (token) => createHash('sha256').update(token).digest('hex')
+const passwordHash = (password, salt) =>
+  derive(password, salt, 64, { N: 131072, r: 8, p: 1, maxmem: 192 * 1024 * 1024 })
 
-export async function verifyGoogle(credential, audience) {
-  const ticket = await google.verifyIdToken({ idToken: credential, audience })
-  return ticket.getPayload()
-}
-
-export function profileFields(body) {
+function profileFields(body) {
   const name = typeof body?.name === 'string' ? body.name.trim() : ''
   const goal = body?.goal
   if (!name || name.length > 24 || !Number.isInteger(goal) || goal < 1 || goal > 50)
@@ -19,66 +16,120 @@ export function profileFields(body) {
   return { name, goal }
 }
 
-export function accounts(
-  api,
-  { profiles, sessions },
-  verify = verifyGoogle,
-  clientId = process.env.GOOGLE_CLIENT_ID
-) {
+function credentials(body) {
+  const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : ''
+  if (email.length > 254 || !/^\S+@[^\s@]+\.[^\s@]+$/.test(email) || email.split('@').length !== 2)
+    fail(400, 'Enter a valid email address.')
+  if (typeof body.password !== 'string' || body.password.length < 12 || body.password.length > 128)
+    fail(400, 'Use a password with 12 to 128 characters.')
+  return { email, password: body.password }
+}
+
+export function accounts(api, { users, sessions, quizzes }) {
+  const attempts = new Map()
+  let running = 0
+  api.use('/auth', async (req, res, next) => {
+    if (!['/login', '/register'].includes(req.path)) return next()
+    const now = Date.now()
+    for (const [key, value] of attempts) if (value.until <= now) attempts.delete(key)
+    const bucket = attempts.get(req.ip) || { count: 0, until: now + 60000 }
+    attempts.set(req.ip, bucket)
+    if (++bucket.count > 15 || running >= 3) fail(429, 'Please wait a minute before trying again.')
+    running++
+    res.once('close', () => running--)
+    next()
+  })
+  const cookie = 'qm2_login'
   api.use(async (req, res, next) => {
-    const token = req.headers.cookie?.match(/(?:^|; *)qm2_session=([a-f0-9]{64})(?:;|$)/)?.[1]
+    res.set('Cache-Control', 'no-store')
+    if (req.method === 'POST' && !req.is('application/json'))
+      return res.status(415).json({ error: 'Expected JSON.' })
+    const token = req.headers.cookie?.match(/(?:^|; *)qm2_login=([a-f0-9]{64})(?:;|$)/)?.[1]
     if (token) {
       req.sessionId = hash(token)
       const session = await sessions.findOne({ _id: req.sessionId, expires: { $gt: new Date() } })
-      if (session) req.owner = session.owner
-      else res.clearCookie('qm2_session')
+      if (session)
+        req.user = await users.findOne(
+          { _id: session.owner, role: session.role },
+          { projection: { name: 1, email: 1, role: 1, goal: 1 } }
+        )
+      if (!req.user) res.clearCookie(cookie)
     }
     next()
   })
-  api.get('/profile', async (req, res) => {
-    const profile = await profiles.findOne({ _id: req.owner })
-    res.json({
-      name: profile?.name || 'Learner',
-      goal: profile?.goal || 5,
-      signedIn: req.owner.startsWith('google:'),
-      clientId: clientId || '',
-    })
-  })
-  api.post('/profile', async (req, res) => {
-    const values = profileFields(req.body)
-    await profiles.updateOne({ _id: req.owner }, { $set: values }, { upsert: true })
-    res.json(values)
-  })
-  api.post('/auth/google', async (req, res) => {
-    if (!clientId) fail(503, 'Google sign-in is not configured.')
-    if (typeof req.body?.credential !== 'string') fail(400, 'Missing sign-in token.')
-    let identity
-    try {
-      identity = await verify(req.body.credential, clientId)
-    } catch {
-      fail(401, 'Google could not verify this sign-in. Try again.')
-    }
-    if (!identity?.sub || !identity.email_verified) fail(401, 'A verified Google account is required.')
-    const owner = 'google:' + identity.sub
-    await profiles.updateOne(
-      { _id: owner },
-      { $setOnInsert: { name: identity.given_name?.trim().slice(0, 24) || 'Learner', goal: 5 } },
-      { upsert: true }
-    )
+  async function signIn(req, res, user) {
     const token = randomBytes(32).toString('hex')
-    await sessions.insertOne({ _id: hash(token), owner, expires: new Date(Date.now() + lifetime) })
-    if (req.sessionId) await sessions.deleteOne({ _id: req.sessionId })
-    res.cookie('qm2_session', token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: req.secure,
-      maxAge: lifetime,
+    await sessions.insertOne({
+      _id: hash(token),
+      owner: user._id,
+      role: user.role,
+      expires: new Date(Date.now() + lifetime),
     })
-    res.json({ ok: true })
+    if (req.sessionId) await sessions.deleteOne({ _id: req.sessionId })
+    res.cookie(cookie, token, { maxAge: lifetime, sameSite: 'lax', httpOnly: true, secure: req.secure })
+    res.json({ role: user.role })
+  }
+  api.post('/auth/register', async (req, res) => {
+    const { email, password } = credentials(req.body)
+    const fields = profileFields({ name: req.body.name, goal: 5 })
+    const salt = randomBytes(16).toString('hex')
+    const user = {
+      _id: randomUUID(),
+      ...fields,
+      email,
+      role: 'consumer',
+      createdAt: new Date(),
+      salt,
+      passwordHash: (await passwordHash(password, salt)).toString('hex'),
+    }
+    try {
+      await users.insertOne(user)
+    } catch (error) {
+      if (error.code === 11000) fail(409, 'This email is already registered. Sign in instead.')
+      throw error
+    }
+    await signIn(req, res, user)
+  })
+  api.post('/auth/login', async (req, res) => {
+    const { email, password } = credentials(req.body)
+    const user = await users.findOne({ email })
+    const candidate = await passwordHash(password, user?.salt || '0'.repeat(32))
+    if (
+      !user ||
+      !timingSafeEqual(candidate, Buffer.from(user.passwordHash, 'hex')) ||
+      user.role !== (req.body.role ?? 'consumer')
+    )
+      fail(401, 'Check the account type, email and password.')
+    await signIn(req, res, user)
   })
   api.post('/auth/logout', async (req, res) => {
     if (req.sessionId) await sessions.deleteOne({ _id: req.sessionId })
-    res.clearCookie('qm2_session')
+    res.clearCookie(cookie)
     res.json({ ok: true })
+  })
+  api.get('/profile', (req, res) => {
+    if (!req.user) return res.json({ signedIn: false })
+    const { name, email, goal, role } = req.user
+    res.json({ signedIn: true, name, email, goal, role })
+  })
+  api.use((req, res, next) => {
+    if (!req.user) fail(401, 'Please sign in to continue.')
+    req.owner = req.user._id
+    next()
+  })
+  api.post('/profile', async (req, res) => {
+    const fields = profileFields(req.body)
+    await users.updateOne({ _id: req.owner }, { $set: fields })
+    res.json(fields)
+  })
+  api.get('/admin/overview', async (req, res) => {
+    if (req.user.role !== 'admin') fail(403, 'Admin access required.')
+    const [consumers, completed, bookmarked, revisions] = await Promise.all([
+      users.countDocuments({ role: 'consumer' }),
+      quizzes.countDocuments({ completedAt: { $exists: true } }),
+      quizzes.countDocuments({ bookmarked: true }),
+      quizzes.countDocuments({ round: { $gt: 0 } }),
+    ])
+    res.json({ consumers, completed, bookmarked, revisions })
   })
 }

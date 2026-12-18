@@ -7,8 +7,9 @@ Phase 1 lives on `codex/quizmate-ai-2.0`. The [assignment version](https://githu
 - **Profiles and goals** — open the profile menu to set your name and weekly target. The weekly counter starts Monday in your browser's time zone and includes completed revisions.
 - **Bookmarks** — save any quiz from the library or quiz header. Open the dashboard’s saved count to view bookmarks. Search also matches PDF filenames.
 - **PDF quizzes** — select a text-based PDF up to 20 MB. Preview up to 30 consecutive pages and 12,000 characters. PDF.js extracts text locally. Only the selected text goes to Gemini. The server saves the filename, selected page range and matching excerpts with the quiz. Page numbers refer to the file’s page order. Repeated excerpts use the first matching selected page. Scanned pages need OCR first.
-- **Optional Google sign-in** — create a [Google OAuth web client](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) with JavaScript origins `http://localhost` and `http://localhost:5173`. Put `GOOGLE_CLIENT_ID=your-id.apps.googleusercontent.com` in the ignored `.env.local`, restart and open [localhost](http://localhost:5173). Use the profile menu. No client secret is needed. Google’s server library verifies the ID token before the app issues an HTTP-only session cookie. Sessions expire after 30 days or on sign-out.
-- **Data separation** — guest and Google libraries stay separate. Signing out returns to guest mode. Google profiles sync completed attempts, bookmarks and goals. Unsubmitted selections stay in local storage. MongoDB uses separate quizzes_v2, profiles_v2 and sessions_v2 collections.
+- **Sign in** — select Consumer and Create account. Use an email address and a password of 12–128 characters. Passwords are salted and hashed using Node's scrypt. An HTTP-only session cookie expires after seven days. Sign out from Profile.
+- **Admins** — first register a consumer account you control. With the local server running, use a second terminal to run `npm run make-admin -- your-email@example.com` with that exact address. Refresh and sign in under Admin. Promotion ends existing sessions. Only promote an account you created and verified yourself. The app does not verify email ownership or provide email recovery. Admin overview shows usage counts without exposing individual quiz answers.
+- **Storage** — accounts, quiz history and sessions use users_v2, quizzes_v2 and sessions_v2 in MongoDB. The assignment collections stay separate. Previous guest records are not automatically linked to new accounts.
 
 QuizMate helps students turn a topic or class notes into a short multiple-choice quiz. **Smart Revision** follows each mistake with a different question about the same concept. The student can check what they learned without repeating the whole quiz.
 
@@ -73,7 +74,7 @@ The default local database runs on 127.0.0.1 port 27188. The app keeps its datab
 | --- | --- |
 | Frontend | React, Vite, Tailwind CSS, Lucide icons and Recharts. The dashboard and quiz screens live in `src/`. |
 | API | Node.js and Express. `server/app.js` handles creation, history, submission and revision requests. |
-| Storage | MongoDB stores quizzes, answers, scores and the parent ID of each revision. The server identifies the guest or signed-in session using a cookie. |
+| Storage | MongoDB stores quizzes, answers, scores and the parent ID of each revision. The server identifies the signed-in session using a cookie. |
 | AI | `server/gemini.js` sends a structured request to the [Gemini API](https://ai.google.dev/gemini-api/docs/generate-content/structured-output). |
 | Grading | `server/quiz.js` shuffles options, keeps the answer key on the server until submission and computes the score. |
 
@@ -89,7 +90,7 @@ The default local database runs on 127.0.0.1 port 27188. The app keeps its datab
 
 Keep the key in the server environment. Do not put it in frontend code or commit it. Topics and pasted notes go to Google for generation. QuizMate stores the resulting questions and answers, without a separate copy of the original notes. Questions may still contain excerpts. Avoid sensitive material and check generated answers against course sources.
 
-Guest mode uses one browser profile. Clearing the cookie removes access to that history. Unfinished answers and elapsed time are stored in the browser. Using a different browser or hostname starts a separate profile. Model availability and quotas vary. If a request fails, retry or use Quick practice.
+Sign in with the same account to access saved quizzes. Unfinished answers and elapsed time are stored in the browser.  Model availability and quotas vary. If a request fails, retry or use Quick practice.
 
 ## Checks
 

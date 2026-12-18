@@ -1,3 +1,4 @@
+import { SignIn, Admin } from './SignIn'
 import { useState, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BookOpen, Brain, ChevronDown, LayoutDashboard, Moon, Sun, X } from 'lucide-react'
@@ -26,6 +27,7 @@ async function api(path, body) {
         }
       : {}
   )
+  if (response.status === 401 && !path.startsWith('/auth/')) location.reload()
   const result = await response.json()
   if (!response.ok) throw new Error(result.error || 'Request failed. Please try again.')
   return result
@@ -60,13 +62,10 @@ function Header({ page, profile, setProfile, editing, setEditing }) {
           >
             {dark ? <Sun /> : <Moon />}
           </button>
-          <button
-            aria-label={profile.signedIn ? 'Edit profile' : 'Guest profile and sign-in'}
-            onClick={() => setEditing(true)}
-          >
+          <button aria-label="Edit profile" onClick={() => setEditing(true)}>
             <b>{profile.name[0].toUpperCase()}</b>
             <span className="text-sm font-semibold">
-              {profile.signedIn ? 'Profile' : profile.clientId ? 'Sign in' : 'Guest'}
+              {profile.role === 'admin' ? 'Admin' : 'Profile'}
             </span>
             <ChevronDown size={16} />
           </button>
@@ -103,7 +102,7 @@ function App() {
     return () => window.removeEventListener('hashchange', change)
   }, [])
   useEffect(() => {
-    if (!profile) return
+    if (!profile?.signedIn) return
     let mounted = true
     document.title = (pages.find(([key]) => key === page)?.[1] || 'Quiz') + ' · QuizMate AI'
     api('/quizzes')
@@ -159,6 +158,7 @@ function App() {
         )}
       </main>
     )
+  if (!profile.signedIn) return <SignIn api={api} />
   const props = { list, run, busy, toggle }
   return (
     <>
@@ -178,7 +178,9 @@ function App() {
             </button>
           </div>
         )}
-        {id ? (
+        {page === 'admin' && profile.role === 'admin' ? (
+          <Admin api={api} />
+        ) : id ? (
           quiz?.id === id ? (
             <Quiz quiz={quiz} key={id} {...props} />
           ) : (

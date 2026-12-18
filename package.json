@@ -13,12 +13,12 @@
     "test": "node --test tests/*.test.js",
     "format": "prettier --write src server tests vite.config.js index.html",
     "test:integration": "node --test tests/integration.js",
-    "test:live": "node --env-file-if-exists=.env tests/live.js"
+    "test:live": "node --env-file-if-exists=.env tests/live.js",
+    "make-admin": "node --env-file-if-exists=.env --env-file-if-exists=.env.local server/admin.js"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "express": "^5.3.0",
-    "google-auth-library": "^11.4.1",
     "lucide-react": "^1.94.0",
     "mongodb": "^7.10.1",
     "pdfjs-dist": "^6.5.438",
