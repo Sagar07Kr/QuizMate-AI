@@ -1,3 +1,4 @@
+import { Plan } from './Study'
 import PdfInput from './PdfInput'
 import { useState } from 'react'
 import {
@@ -221,15 +222,14 @@ function Practice({ run, busy }) {
   )
 }
 
-function Week({ list, goal, edit }) {
+function Week({ list, goal, edit, plans }) {
   const start = new Date()
   start.setHours(0, 0, 0, 0)
   start.setDate(start.getDate() - ((start.getDay() + 6) % 7))
   const week = list.filter((q) => q.completedAt && new Date(q.completedAt) >= start)
-  const parents = new Set(list.map((q) => q.parent))
-  const due = list
-    .filter((q) => !parents.has(q.id))
-    .reduce((n, q) => n + (!q.completedAt && q.round ? q.count : q.missed.length), 0)
+  const due =
+    plans.filter((p) => p.due).reduce((n, p) => n + p.count, 0) +
+    list.filter((q) => q.round && !q.completedAt).reduce((n, q) => n + q.count, 0)
   const saved = list.filter((q) => q.bookmarked).length
   return (
     <section className="week panel">
@@ -255,7 +255,7 @@ function Week({ list, goal, edit }) {
   )
 }
 
-export default function Dashboard({ list, name, run, busy, goal, edit }) {
+export default function Dashboard({ list, name, run, busy, goal, edit, plans }) {
   const unfinished = list.find((q) => !q.completedAt)
   return (
     <>
@@ -275,7 +275,7 @@ export default function Dashboard({ list, name, run, busy, goal, edit }) {
         </div>
         <img src="/study.svg" alt="" />
       </section>
-      <Week list={list} goal={goal} edit={edit} />
+      <Week plans={plans} list={list} goal={goal} edit={edit} />
       {unfinished && (
         <a className="resume" href={'#quiz/' + unfinished.id}>
           <BookOpen size={19} />
@@ -283,6 +283,7 @@ export default function Dashboard({ list, name, run, busy, goal, edit }) {
           <ArrowRight size={18} />
         </a>
       )}
+      <Plan plan={plans[0]} run={run} busy={busy} compact />
       <div className="dashboard">
         <CreateQuiz run={run} busy={busy} />
         <aside>

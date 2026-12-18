@@ -80,6 +80,7 @@ function Header({ page, profile, setProfile, editing, setEditing }) {
 
 function App() {
   const [page, setPage] = useState(route)
+  const [plans, setPlans] = useState([])
   const [list, setList] = useState([])
   const [quiz, setQuiz] = useState(null)
   const [busy, setBusy] = useState('')
@@ -105,6 +106,17 @@ function App() {
     if (!profile?.signedIn) return
     let mounted = true
     document.title = (pages.find(([key]) => key === page)?.[1] || 'Quiz') + ' · QuizMate AI'
+    function refreshPlan() {
+      api('/study')
+        .then((data) => {
+          if (mounted) setPlans(data)
+        })
+        .catch((e) => {
+          if (mounted) setError(e.message)
+        })
+    }
+    refreshPlan()
+    window.addEventListener('focus', refreshPlan)
     api('/quizzes')
       .then((data) => {
         if (mounted) setList(data)
@@ -118,6 +130,7 @@ function App() {
         .catch((e) => setError(e.message))
     return () => {
       mounted = false
+      window.removeEventListener('focus', refreshPlan)
     }
   }, [page, quiz?.completedAt, profile])
   async function run(action, path, body) {
@@ -159,7 +172,7 @@ function App() {
       </main>
     )
   if (!profile.signedIn) return <SignIn api={api} />
-  const props = { list, run, busy, toggle }
+  const props = { list, run, busy, toggle, plans, api }
   return (
     <>
       <Header

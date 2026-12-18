@@ -1319,3 +1319,68 @@ aside .practice {
     padding: 28px 22px;
   }
 }
+.study-plan.panel {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 24px;
+  margin-bottom: 18px;
+  border-left: 4px solid var(--accent);
+  overflow-wrap: anywhere;
+}
+.study-label,
+.tutor > button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 13px;
+}
+.study-plan h3 {
+  margin: 7px 0 4px;
+}
+.study-plan .topics {
+  font-size: 13px;
+  margin: 5px 0;
+}
+.tutor {
+  margin-top: 18px;
+  padding-top: 15px;
+  border-top: 1px solid var(--border);
+}
+.tutor form {
+  margin-top: 14px;
+}
+.ask-line {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.ask-line input {
+  min-width: 0;
+}
+.tutor-answer {
+  margin-top: 12px;
+  padding: 14px 18px;
+  background: var(--hover);
+  border-radius: 12px;
+}
+.tutor-answer p {
+  color: var(--ink);
+  white-space: pre-line;
+}
+.tutor-answer summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--accent);
+  margin-top: 10px;
+}
+@media (max-width: 620px) {
+  .study-plan.panel {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 18px;
+    gap: 12px;
+  }
+}

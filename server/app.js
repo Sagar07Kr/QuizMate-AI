@@ -1,3 +1,4 @@
+import { nextLevel, studyPlans, tutor } from './learning.js'
 import { accounts } from './accounts.js'
 import express from 'express'
 import { randomUUID } from 'node:crypto'
@@ -42,8 +43,57 @@ export function createApp(db) {
     res.status(201).json(detail(quiz))
   }
 
+  async function history(owner) {
+    return quizzes.find({ owner }).sort({ createdAt: -1 }).toArray()
+  }
+  api.get('/study', async (req, res) => res.json(studyPlans(await history(req.owner))))
+  api.post('/quizzes/:id/tutor', async (req, res) => {
+    const quiz = await get(req)
+    if (!quiz.completedAt) fail(400, 'Submit the quiz first.')
+    const minute = Math.floor(Date.now() / 60000)
+    const usage = await db.sessions.findOneAndUpdate(
+      { _id: req.sessionId },
+      [
+        {
+          $set: {
+            tutorMinute: minute,
+            tutorCount: { $cond: [{ $eq: ['$tutorMinute', minute] }, { $add: ['$tutorCount', 1] }, 1] },
+          },
+        },
+      ],
+      { returnDocument: 'after' }
+    )
+    if (!usage || usage.tutorCount > 6) fail(429, 'Tutor limit reached. Try again in a minute.')
+    res.json(await tutor(quiz, req.body))
+  })
+  api.post('/quizzes/:id/recall', async (req, res) => {
+    const quiz = await get(req)
+    const records = await history(req.owner)
+    const existing = records.find((q) => q.parent === quiz._id)
+    if (existing?.recall) return res.json(detail(existing))
+    const plan = studyPlans(records).find((p) => p.id === quiz._id)
+    if (plan?.kind !== 'recall') fail(400, 'Finish your outstanding revision first.')
+    const original = records.find((q) => q._id === plan.rootId)
+    const round = quiz.round + 1
+    const data = quiz.sample
+      ? sampleQuiz(quiz.sample, null, round)
+      : await generate({
+          title: quiz.title,
+          missed: original.questions,
+          count: plan.count,
+          difficulty: plan.difficulty,
+          recall: true,
+        })
+    await save(
+      req,
+      res,
+      { ...data, title: quiz.title, document: quiz.document, recall: true, scheduledFor: plan.dueAt },
+      round,
+      quiz._id
+    )
+  })
   api.get('/quizzes', async (req, res) => {
-    const list = await quizzes.find({ owner: req.owner }).sort({ createdAt: -1 }).toArray()
+    const list = await history(req.owner)
     res.json(list.map(summary))
   })
   api.get('/quizzes/:id', async (req, res) => res.json(detail(await get(req))))
@@ -70,7 +120,7 @@ export function createApp(db) {
     const round = quiz.round + 1
     const data = quiz.sample
       ? sampleQuiz(quiz.sample, missed, round)
-      : await generate({ difficulty: quiz.difficulty, title: quiz.title, missed, count: missed.length })
+      : await generate({ difficulty: nextLevel(quiz), title: quiz.title, missed, count: missed.length })
     await save(req, res, { ...data, title: quiz.title, document: quiz.document }, round, quiz._id)
   })
   api.use((req, res) => res.status(404).json({ error: 'Unknown operation.' }))

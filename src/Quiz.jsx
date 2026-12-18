@@ -1,3 +1,4 @@
+import { Plan, Tutor } from './Study'
 import Bookmark from './Bookmark'
 import { useState, useEffect } from 'react'
 import {
@@ -47,7 +48,7 @@ export function Revise({ quiz, list, run, busy }) {
 
 function Recovery({ quiz, list }) {
   const parent = list.find((item) => item.id === quiz.parent)
-  if (!parent) return null
+  if (!parent || quiz.recall) return null
   const pending = new Set(quiz.missed)
   const recovered = [...new Set(parent.missed)].filter((name) => !pending.has(name))
   return (
@@ -74,6 +75,7 @@ function Recovery({ quiz, list }) {
 }
 
 function Results({ quiz, ...props }) {
+  const plan = props.plans.find((p) => p.id === quiz.id)
   const [onlyMissed, setOnlyMissed] = useState(false)
   const { questions, answers, score, count, seconds, missed } = quiz
   return (
@@ -91,6 +93,7 @@ function Results({ quiz, ...props }) {
           <div className="focus-box">
             <h3>Focus for your next round</h3>
             <p>{[...new Set(missed)].join(' · ')}</p>
+            {plan && <p>Next difficulty · {plan.difficulty}</p>}
             <Revise quiz={quiz} {...props} />
           </div>
         )}
@@ -101,6 +104,11 @@ function Results({ quiz, ...props }) {
           </a>
         )}
       </section>
+      {plan?.kind === 'recall' && (
+        <div className="mt-4">
+          <Plan plan={plan} {...props} />
+        </div>
+      )}
       <div className="mt-8 mb-4 flex flex-wrap justify-between items-center gap-2">
         <h2>Answer review</h2>
         {missed.length > 0 && (
@@ -138,6 +146,7 @@ function Results({ quiz, ...props }) {
                 “{q.source}”
               </blockquote>
             )}
+            <Tutor quiz={quiz} index={i} api={props.api} />
           </article>
         )
       })}
@@ -248,7 +257,7 @@ export default function Quiz({ quiz, ...props }) {
           {quiz.title}
           <Bookmark quiz={quiz} toggle={props.toggle} />
         </h2>
-        <span>{quiz.round ? 'Revision ' + quiz.round : quiz.difficulty}</span>
+        <span>{quiz.recall ? 'Recall' : quiz.round ? 'Revision ' + quiz.round : quiz.difficulty}</span>
       </div>
       {quiz.completedAt ? <Results quiz={quiz} {...props} /> : <Play quiz={quiz} {...props} />}
     </div>

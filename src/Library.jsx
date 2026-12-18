@@ -1,15 +1,16 @@
+import { Plan } from './Study'
 import Bookmark from './Bookmark'
 import { lazy, Suspense, useState } from 'react'
 import { ArrowRight, BookOpen, Brain, Sparkles } from 'lucide-react'
-import { Revise } from './Quiz'
+
 const Trend = lazy(() => import('./Trend'))
 
 export default function Library({ revision, list, saved, ...props }) {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState(saved ? 'Bookmarked' : 'All quizzes')
-  const parents = new Set(list.map((q) => q.parent))
+
   const items = revision
-    ? list.filter((q) => !parents.has(q.id) && (q.missed.length || (q.round && !q.completedAt)))
+    ? list.filter((q) => q.round && !q.completedAt)
     : list.filter(
         (q) =>
           (q.title + ' ' + (q.document?.name || '') + ' ' + q.missed.join(' '))
@@ -27,9 +28,11 @@ export default function Library({ revision, list, saved, ...props }) {
       <h1>{revision ? 'Smart Revision' : 'My quizzes'}</h1>
       <p className="mt-2 mb-7">
         {revision
-          ? 'Practice missed concepts with a new question for each mistake.'
+          ? 'Review mistakes first. Successful recall rounds extend the time between reviews.'
           : 'Resume a quiz or review your previous answers.'}
       </p>
+      {revision &&
+        props.plans.map((plan) => <Plan key={plan.id} plan={plan} run={props.run} busy={props.busy} />)}
       {!revision && (
         <Suspense fallback={null}>
           <Trend list={list} />
@@ -65,13 +68,13 @@ export default function Library({ revision, list, saved, ...props }) {
           </button>
         </div>
       )}
-      {!items.length && (revision || !list.length) && (
+      {!items.length && ((revision && !props.plans.length) || !list.length) && (
         <div className="panel empty">
           {revision ? <Brain /> : <BookOpen />}
-          <h2>{revision ? 'No mistakes to revisit' : 'No quizzes yet'}</h2>
+          <h2>{revision ? 'No scheduled reviews' : 'No quizzes yet'}</h2>
           <p>
             {revision
-              ? 'After a quiz, any topics you missed will appear here.'
+              ? 'Complete a quiz to start your study schedule.'
               : 'Create a quiz or try a five-question practice round.'}
           </p>
           <a href="#home" className="primary">
@@ -89,7 +92,8 @@ export default function Library({ revision, list, saved, ...props }) {
                 month: 'short',
                 year: 'numeric',
               })}{' '}
-              · {q.difficulty} · {q.round ? 'Revision ' + q.round : q.sample ? 'Practice' : 'AI quiz'}
+              · {q.difficulty} ·{' '}
+              {q.recall ? 'Recall' : q.round ? 'Revision ' + q.round : q.sample ? 'Practice' : 'AI quiz'}
             </small>
             <div className="flex items-center gap-2">
               <h3>{q.title}</h3>
@@ -100,26 +104,16 @@ export default function Library({ revision, list, saved, ...props }) {
                 {q.document.name} · pp. {q.document.start}–{q.document.end}
               </small>
             )}
-            {revision && q.completedAt ? (
-              <p>
-                {q.missed.length} missed · {[...new Set(q.missed)].join(', ')}
-              </p>
-            ) : (
-              <p>
-                {q.completedAt
-                  ? q.score + '/' + q.count + ' correct · ' + Math.round((100 * q.score) / q.count) + '%'
-                  : q.count + ' questions · In progress'}
-              </p>
-            )}
+            <p>
+              {q.completedAt
+                ? q.score + '/' + q.count + ' correct · ' + Math.round((100 * q.score) / q.count) + '%'
+                : q.count + ' questions · In progress'}
+            </p>
           </div>
-          {revision && q.completedAt ? (
-            <Revise quiz={q} list={list} {...props} />
-          ) : (
-            <a className="secondary" href={'#quiz/' + q.id}>
-              {q.completedAt ? 'Review' : 'Resume'}
-              <ArrowRight />
-            </a>
-          )}
+          <a className="secondary" href={'#quiz/' + q.id}>
+            {q.completedAt ? 'Review' : 'Resume'}
+            <ArrowRight />
+          </a>
         </article>
       ))}
     </div>

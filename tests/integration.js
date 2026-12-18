@@ -82,6 +82,10 @@ test('MongoDB accounts, admin permissions, profile persistence, bookmarks and gr
   assert.equal((await request(path + '/bookmark', { bookmarked: true })).data.bookmarked, true)
   assert.equal((await request('')).data[0].bookmarked, true)
   assert.equal((await request(path + '/bookmark', { bookmarked: false })).data.bookmarked, false)
+  const ask = { index: 0, question: 'Why?' }
+  assert.equal((await request(path + '/tutor', ask)).status, 400)
+  assert.equal((await request(path + '/tutor', ask, second.cookie)).status, 404)
+  const plans = async () => (await call('study', null, login.cookie)).data
   const saved = await quizzes.findOne({ owner, _id: q.id })
   assert.ok(saved)
   assert.equal((await request(path + '/submit', { answers: [] })).status, 400)
@@ -90,6 +94,10 @@ test('MongoDB accounts, admin permissions, profile persistence, bookmarks and gr
   wrong[0] = (wrong[0] + 1) % 4
   assert.equal((await request(path + '/submit', { answers: wrong })).data.score, 4)
   assert.equal((await request(path + '/submit', { answers })).data.score, 4)
+  assert.equal((await plans())[0].kind, 'retry')
+  assert.deepEqual((await call('study', null, second.cookie)).data, [])
+  assert.equal((await request(path + '/tutor', { ...ask, index: 99 })).status, 400)
+  assert.equal((await request(path + '/recall', {})).status, 400)
   const [roundA, roundB] = await Promise.all([
     request(path + '/revise', {}),
     request(path + '/revise', {}),
@@ -101,4 +109,14 @@ test('MongoDB accounts, admin permissions, profile persistence, bookmarks and gr
   const result = await request('/' + next._id + '/submit', { answers: [next.questions[0].answer] })
   assert.equal(result.data.score, 1)
   assert.equal((await request('/' + next._id + '/revise', {})).status, 400)
+  const [plan] = await plans()
+  assert.equal(plan.days, 1)
+  assert.equal(plan.count, 5)
+  const recall = '/' + next._id + '/recall'
+  assert.equal((await request(recall, {}, second.cookie)).status, 404)
+  const practice = (await request(recall, {})).data
+  assert.equal(practice.recall, true)
+  assert.equal(practice.count, 5)
+  assert.equal((await request(recall, {})).data.id, practice.id)
+  assert.deepEqual(await plans(), [])
 })

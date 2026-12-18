@@ -1,6 +1,13 @@
 # QuizMate AI 2.0
 
-Phase 1 lives on `codex/quizmate-ai-2.0`. The [assignment version](https://github.com/Sagar07Kr/QuizMate-AI/tree/main) stays on main. The screenshots below show that earlier version.
+Development continues on `codex/quizmate-ai-2.0`. The [assignment version](https://github.com/Sagar07Kr/QuizMate-AI/tree/main) stays on main. The screenshots below show that earlier version.
+
+## Phase 2
+
+- **Study plan** — the dashboard recommends the next round. Smart Revision lists missed concepts first, then scheduled reviews. Resume an unfinished round there. The server calculates each learner’s schedule from their MongoDB submissions.
+- **Spaced recall** — correct missed questions immediately. A perfect result schedules all original concepts for tomorrow. Perfect reviews started on or after their due date extend the interval to 3, 7, 14 and finally 30 days. Perfect early practice restarts the current interval. A mistake resets the schedule.
+- **Adaptive difficulty** — AI follow-ups move up one level at 80% or higher and down one below 60%, within Easy to Hard. Built-in practice stays Easy and alternates between two question sets.
+- **AI tutor** — after submission, choose Ask AI tutor beside an answer. Keyword matching selects the current item and up to two related items from that quiz. Gemini receives your question, choices, selected and correct answers, explanations and available excerpts. Expand a citation to inspect the saved excerpt or explanation. Check generated answers against your course material. Tutor requests use the existing Gemini key and are limited to six per session per minute.
 
 ## Phase 1
 
@@ -105,4 +112,4 @@ Sign in with the same account to access saved quizzes. Unfinished answers and el
 
 The [public source code](https://github.com/Sagar07Kr/QuizMate-AI) is available for local use. The live URL, personal portfolio link and YouTube demonstration are planned for the release phase. Before public hosting, configure hosted storage, add request limits for AI generation and review browser session settings.
 
-Potential improvements include spaced review reminders, delayed recall checks and shared study groups.
+Potential improvements include email review reminders and shared study groups.
