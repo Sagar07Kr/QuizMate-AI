@@ -2,6 +2,12 @@
 
 Development continues on `codex/quizmate-ai-2.0`. The [assignment version](https://github.com/Sagar07Kr/QuizMate-AI/tree/main) stays on main. The screenshots below show that earlier version.
 
+## Phase 7 — Atlas and hosting
+
+Set `MONGODB_URI` in the ignored local environment file and in the host’s secret settings. Use a dedicated Atlas user with read/write access to the QuizMate database. Allow the application’s outbound addresses in Atlas. An SRV URI without a database defaults to `quizmate`. Set `MONGODB_DB` to override it. Local data is separate and is not automatically copied.
+
+Deploy the 2.0 branch using the Dockerfile or run `npm ci --include=dev && npm run build` and then `npm start` with `NODE_ENV=production`. Provide `GEMINI_API_KEY` as a server secret. Hosted mode requires the database URI and HTTPS cookies. Set `TRUST_PROXY_HOPS=1` only behind one trusted proxy that overwrites forwarded headers. The service uses `PORT`. Check `/healthz` for database readiness.
+
 ## Phase 6 — security and release checks
 
 AI quiz creation, AI revision and AI recall share six generation attempts per account in a 60-second window. Failed generation attempts also count. Quick practice stays available. The tutor has its own limit. API responses use no-store, and QuizMate blocks framing and browser requests marked as cross-site POSTs.

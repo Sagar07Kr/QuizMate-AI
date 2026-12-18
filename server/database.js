@@ -1,3 +1,4 @@
+import { connection } from './connection.js'
 import { MongoClient } from 'mongodb'
 import { spawn } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
@@ -5,7 +6,7 @@ import { mkdir } from 'node:fs/promises'
 // An isolated local database for students who already have mongod installed.
 export async function openDatabase() {
   let child
-  const uri = process.env.MONGODB_URI?.trim()
+  const { uri, database } = connection()
   if (!uri) {
     await mkdir('.local/db', { recursive: true })
     child = spawn(
@@ -45,7 +46,7 @@ export async function openDatabase() {
   try {
     await client.connect()
     if (child && child.exitCode !== null) throw new Error('Check .local/mongo.log')
-    const db = client.db()
+    const db = client.db(database)
     const quizzes = db.collection('quizzes_v2')
     const users = db.collection('users_v2')
     const sessions = db.collection('sessions_v2')
@@ -65,7 +66,7 @@ export async function openDatabase() {
       { owner: 1, parent: 1 },
       { unique: true, partialFilterExpression: { parent: { $type: 'string' } } }
     )
-    return { quizzes, users, sessions, close }
+    return { quizzes, users, sessions, close, ping: () => db.command({ ping: 1 }, { timeoutMS: 3000 }) }
   } catch (error) {
     await close()
     throw error

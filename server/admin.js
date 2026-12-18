@@ -1,11 +1,13 @@
+import { connection } from './connection.js'
 import { MongoClient } from 'mongodb'
 const email = process.argv[2]?.trim().toLowerCase()
 if (!email) throw new Error('Usage: npm run make-admin -- your-email')
-const client = new MongoClient(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27188/quizmate', {
+const { uri, database } = connection()
+const client = new MongoClient(uri || 'mongodb://127.0.0.1:27188/quizmate', {
   serverSelectionTimeoutMS: 3000,
 })
 try {
-  const db = client.db()
+  const db = client.db(database)
   const account = await db
     .collection('users_v2')
     .findOneAndUpdate({ email, role: 'consumer' }, { $set: { role: 'admin' } })

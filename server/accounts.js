@@ -65,7 +65,12 @@ export function accounts(api, { users, sessions, quizzes }) {
       expires: new Date(Date.now() + lifetime),
     })
     if (req.sessionId) await sessions.deleteOne({ _id: req.sessionId })
-    res.cookie(cookie, token, { maxAge: lifetime, sameSite: 'lax', httpOnly: true, secure: req.secure })
+    res.cookie(cookie, token, {
+      maxAge: lifetime,
+      sameSite: 'lax',
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production' || req.secure,
+    })
     res.json({ role: user.role })
   }
   api.post('/auth/register', async (req, res) => {
