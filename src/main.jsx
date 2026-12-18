@@ -1,3 +1,4 @@
+import Insights from './Insights'
 import Challenges from './Challenges'
 import { SignIn, Admin } from './SignIn'
 import { useState, useEffect } from 'react'
@@ -189,7 +190,7 @@ function App() {
   return (
     <>
       <Header
-        page={id || page === 'saved' ? 'quizzes' : page}
+        page={id || page === 'saved' || page === 'insights' ? 'quizzes' : page}
         profile={profile}
         setProfile={setProfile}
         editing={editing}
@@ -206,11 +207,13 @@ function App() {
         )}
         {page === 'admin' && profile.role === 'admin' ? (
           <Admin api={api} />
+        ) : page === 'insights' ? (
+          <Insights list={list} />
         ) : page === 'challenges' ? (
           <Challenges {...props} />
         ) : id ? (
           quiz?.id === id ? (
-            <Quiz quiz={quiz} key={id} {...props} />
+            <Quiz focusNumber={Number(page.split('/')[2])} quiz={quiz} key={page} {...props} />
           ) : (
             !error && <p>Loading quiz…</p>
           )

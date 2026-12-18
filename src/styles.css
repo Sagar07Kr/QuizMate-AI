@@ -1528,3 +1528,114 @@ aside .practice {
     font-size: 12px;
   }
 }
+.period,
+.insight-summary,
+.insights summary,
+.insight-answer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.period {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  padding: 4px;
+  gap: 3px;
+}
+.period button {
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 10px;
+}
+.period [aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--card);
+}
+.insight-summary {
+  background: var(--hover);
+  border-radius: 14px;
+  padding: 20px 8px;
+  text-align: center;
+}
+.insight-summary div {
+  flex: 1;
+}
+.insight-summary b {
+  font-size: clamp(18px, 4vw, 28px);
+  color: var(--accent);
+}
+.insights small {
+  display: block;
+}
+.insight-bar {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 7rem 1fr auto 3rem;
+  gap: 12px;
+  margin: 14px 0;
+}
+.insight-bar b,
+.insights summary b {
+  text-align: right;
+}
+.insight-bar .track {
+  margin: 0;
+  height: 9px;
+}
+.insights input {
+  width: 100%;
+  border: 1px solid var(--field);
+  background: var(--bg);
+  padding: 12px;
+  border-radius: 12px;
+}
+.insights summary,
+.insight-answer {
+  padding: 15px 0;
+  cursor: pointer;
+  border-top: 1px solid var(--border);
+}
+.insights summary::-webkit-details-marker {
+  display: none;
+}
+.insights summary span,
+.insight-answer div {
+  flex: 1;
+  min-width: 0;
+  font-weight: 650;
+}
+.insights summary b {
+  width: 3rem;
+}
+.insights details[open] summary svg {
+  transform: rotate(180deg);
+}
+.insight-answer {
+  background: var(--sub);
+  padding: 12px;
+  font-size: 13px;
+}
+.insight-answer:hover,
+.insights summary:hover {
+  color: var(--accent);
+}
+.review:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (max-width: 520px) {
+  .insight-bar {
+    grid-template-columns: 6rem 1fr auto 2.5rem;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .insight-summary {
+    gap: 4px;
+  }
+  .insights summary,
+  .insight-answer {
+    gap: 6px;
+  }
+}

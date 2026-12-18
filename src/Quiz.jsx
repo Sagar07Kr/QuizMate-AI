@@ -76,6 +76,9 @@ function Recovery({ quiz, list }) {
 
 function Results({ quiz, ...props }) {
   const plan = props.plans.find((p) => p.id === quiz.id)
+  useEffect(() => {
+    if (props.focusNumber) document.getElementById('answer-' + props.focusNumber)?.focus()
+  }, [props.focusNumber])
   const [onlyMissed, setOnlyMissed] = useState(false)
   const { questions, answers, score, count, seconds, missed } = quiz
   return (
@@ -116,6 +119,9 @@ function Results({ quiz, ...props }) {
       )}
       <div className="mt-8 mb-4 flex flex-wrap justify-between items-center gap-2">
         <h2>Answer review</h2>
+        <a className="study-label" href="#insights">
+          Learning insights <ArrowRight size={16} />
+        </a>
         {missed.length > 0 && (
           <button
             className="secondary"
@@ -130,7 +136,7 @@ function Results({ quiz, ...props }) {
         const right = answers[i] === q.answer
         if (onlyMissed && right) return null
         return (
-          <article className="panel review mb-4" key={i}>
+          <article id={'answer-' + (i + 1)} tabIndex={-1} className="panel review mb-4" key={i}>
             <div className={right ? 'correct' : 'incorrect'}>
               {right ? <CircleCheck /> : <CircleX />}
               {q.concept}

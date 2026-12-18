@@ -1,7 +1,7 @@
 import Planner from './Planner'
 import Bookmark from './Bookmark'
 import { lazy, Suspense, useState } from 'react'
-import { ArrowRight, BookOpen, Brain, Sparkles } from 'lucide-react'
+import { ChartNoAxesColumn, ArrowRight, BookOpen, Brain, Sparkles } from 'lucide-react'
 
 const Trend = lazy(() => import('./Trend'))
 
@@ -25,7 +25,15 @@ export default function Library({ revision, list, saved, ...props }) {
       )
   return (
     <div className="narrow">
-      <h1>{revision ? 'Smart Revision' : 'My quizzes'}</h1>
+      <div className="planner-line">
+        <h1>{revision ? 'Smart Revision' : 'My quizzes'}</h1>
+        {!revision && (
+          <a href="#insights" className="secondary">
+            <ChartNoAxesColumn size={17} />
+            Learning insights
+          </a>
+        )}
+      </div>
       <p className="mt-2 mb-7">
         {revision
           ? 'Review mistakes first. Successful recall rounds extend the time between reviews.'

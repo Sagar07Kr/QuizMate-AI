@@ -105,6 +105,9 @@ export function summary(quiz) {
     sample,
     parent,
     count: quiz.questions.length,
+    outcomes: completedAt
+      ? quiz.questions.map((q, i) => ({ concept: q.concept, correct: q.answer === quiz.answers[i] }))
+      : [],
     missed,
   }
 }

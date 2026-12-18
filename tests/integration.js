@@ -76,6 +76,7 @@ test('MongoDB accounts, admin permissions, profile persistence, bookmarks and gr
   const request = (path, body, cookie = login.cookie) => call('quizzes' + path, body, cookie)
   const { data: q, status } = await request('', { sample: 'javascript' })
   assert.equal(status, 201)
+  assert.deepEqual(q.outcomes, [])
   const path = '/' + q.id
   assert.equal((await request(path, undefined, second.cookie)).status, 404)
   assert.equal((await request(path + '/bookmark', { bookmarked: true }, second.cookie)).status, 404)
@@ -94,6 +95,11 @@ test('MongoDB accounts, admin permissions, profile persistence, bookmarks and gr
   wrong[0] = (wrong[0] + 1) % 4
   assert.equal((await request(path + '/submit', { answers: wrong })).data.score, 4)
   assert.equal((await request(path + '/submit', { answers })).data.score, 4)
+  assert.deepEqual(
+    (await request('')).data[0].outcomes.map((item) => item.correct),
+    [false, true, true, true, true]
+  )
+  assert.deepEqual((await request('', null, second.cookie)).data, [])
   assert.equal((await plans())[0].kind, 'retry')
   assert.deepEqual((await call('study', null, second.cookie)).data, [])
   assert.equal((await request(path + '/tutor', { ...ask, index: 99 })).status, 400)

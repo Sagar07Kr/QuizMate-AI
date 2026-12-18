@@ -2,6 +2,12 @@
 
 Development continues on `codex/quizmate-ai-2.0`. The [assignment version](https://github.com/Sagar07Kr/QuizMate-AI/tree/main) stays on main. The screenshots below show that earlier version.
 
+## Phase 5 — learning insights
+
+Open **My quizzes → Learning insights** or use the link above your reviewed answers. Choose the last 7 days, last 30 days or all time. Each correct answer contributes equally to accuracy. First attempts include challenges, and revision and recall are shown separately. Unfinished rounds are excluded. The date filters include today in your local time zone.
+
+Concepts appear from lowest accuracy to highest. Matching ignores capitalization and extra whitespace. Expand a concept and select a question to revisit its explanation and tutor. Small samples can give extreme percentages, so check the counts beside each score.
+
 ## Phase 4 — study calendar
 
 Open **Smart Revision** after completing a quiz. Select a date to filter reviews or use the arrows to browse upcoming weeks. Today includes overdue rounds. Unfinished rounds appear separately. Streaks count local days with at least one submission. Yesterday’s streak remains active until today ends.
@@ -125,6 +131,6 @@ Sign in with the same account to access saved quizzes. Unfinished answers and el
 
 ## Release status and future scope
 
-The [public source code](https://github.com/Sagar07Kr/QuizMate-AI) is available for local use. The live URL, personal portfolio link and YouTube demonstration are planned for the release phase. Before public hosting, configure hosted storage, add request limits for AI generation and review browser session settings.
+The [public source code](https://github.com/Sagar07Kr/QuizMate-AI) is available for local use. Hosting is planned for a later release. Before public hosting, configure hosted storage, add request limits for AI generation and review browser session settings.
 
 Potential improvements include email review reminders and shared study groups.
