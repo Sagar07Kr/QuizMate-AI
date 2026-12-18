@@ -6,7 +6,9 @@ Development continues on `codex/quizmate-ai-2.0`. The [assignment version](https
 
 Set `MONGODB_URI` in the ignored local environment file and in the host’s secret settings. Use a dedicated Atlas user with read/write access to the QuizMate database. Allow the application’s outbound addresses in Atlas. An SRV URI without a database defaults to `quizmate`. Set `MONGODB_DB` to override it. Local data is separate and is not automatically copied.
 
-Deploy the 2.0 branch using the Dockerfile or run `npm ci --include=dev && npm run build` and then `npm start` with `NODE_ENV=production`. Provide `GEMINI_API_KEY` as a server secret. Hosted mode requires the database URI and HTTPS cookies. Set `TRUST_PROXY_HOPS=1` only behind one trusted proxy that overwrites forwarded headers. The service uses `PORT`. Check `/healthz` for database readiness.
+For split hosting, run `npm run check:atlas` first. This initializes the QuizMate indexes on Atlas. Use `render.yaml` on `codex/quizmate-ai-2.0` for the API. Allow the Render service’s outbound IPs in Atlas and set the MongoDB and Gemini secrets on Render. Verify the service’s `/healthz` endpoint. Deploy the same branch on Vercel with `RENDER_API_ORIGIN` set to the Render HTTPS origin without a path. The frontend forwards `/api` requests to Render. Keep the database and Gemini credentials off Vercel.
+
+For single-service hosting, deploy the 2.0 branch using the Dockerfile or run `npm ci --include=dev && npm run build` and then `npm start` with `NODE_ENV=production`. Provide `GEMINI_API_KEY` as a server secret. Hosted mode requires the database URI and HTTPS cookies. Set `TRUST_PROXY_HOPS=1` only behind one trusted proxy that overwrites forwarded headers. The service uses `PORT`. Check `/healthz` for database readiness.
 
 ## Phase 6 — security and release checks
 

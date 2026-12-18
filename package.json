@@ -14,7 +14,8 @@
     "format": "prettier --write src server tests vite.config.js index.html",
     "test:integration": "node --test tests/integration.js",
     "test:live": "node --env-file-if-exists=.env tests/live.js",
-    "make-admin": "node --env-file-if-exists=.env --env-file-if-exists=.env.local server/admin.js"
+    "make-admin": "node --env-file-if-exists=.env --env-file-if-exists=.env.local server/admin.js",
+    "check:atlas": "node --env-file-if-exists=.env --env-file-if-exists=.env.local server/check-atlas.js"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",

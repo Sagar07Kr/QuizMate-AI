@@ -1,0 +1,8 @@
+.env*
+.local
+.git
+server
+tests
+docs
+dist
+node_modules

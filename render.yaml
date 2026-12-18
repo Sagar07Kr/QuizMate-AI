@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: quizmate-ai-api
+    runtime: node
+    plan: free
+    repo: https://github.com/Sagar07Kr/QuizMate-AI
+    branch: codex/quizmate-ai-2.0
+    buildCommand: npm ci --omit=dev
+    startCommand: node server/index.js --production
+    healthCheckPath: /healthz
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: MONGODB_URI
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
