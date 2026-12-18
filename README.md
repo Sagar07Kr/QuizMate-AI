@@ -2,6 +2,12 @@
 
 Development continues on `codex/quizmate-ai-2.0`. The [assignment version](https://github.com/Sagar07Kr/QuizMate-AI/tree/main) stays on main. The screenshots below show that earlier version.
 
+## Phase 6 — security and release checks
+
+AI quiz creation, AI revision and AI recall share six generation attempts per account in a 60-second window. Failed generation attempts also count. Quick practice stays available. The tutor has its own limit. API responses use no-store, and QuizMate blocks framing and browser requests marked as cross-site POSTs.
+
+Run `npm test` and `npm run build`. With the default local server running, use `npm run test:integration` to check headers, account isolation, AI limits, grading, revision and challenges with temporary accounts.
+
 ## Phase 5 — learning insights
 
 Open **My quizzes → Learning insights** or use the link above your reviewed answers. Choose the last 7 days, last 30 days or all time. Each correct answer contributes equally to accuracy. First attempts include challenges, and revision and recall are shown separately. Unfinished rounds are excluded. The date filters include today in your local time zone.
@@ -131,6 +137,6 @@ Sign in with the same account to access saved quizzes. Unfinished answers and el
 
 ## Release status and future scope
 
-The [public source code](https://github.com/Sagar07Kr/QuizMate-AI) is available for local use. Hosting is planned for a later release. Before public hosting, configure hosted storage, add request limits for AI generation and review browser session settings.
+The [public source code](https://github.com/Sagar07Kr/QuizMate-AI) is available for local use. Hosting is planned for a later release. Before public hosting, configure hosted storage and verify HTTPS, proxy and session cookie settings.
 
 Potential improvements include email review reminders and shared study groups.

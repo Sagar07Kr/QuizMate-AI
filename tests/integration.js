@@ -50,6 +50,16 @@ test('MongoDB accounts, admin permissions, profile persistence, bookmarks and gr
     return { ...result, values, owner: user._id }
   }
   assert.equal((await call('quizzes')).status, 401)
+  const headers = (await fetch('http://127.0.0.1:5173/api/profile')).headers
+  assert.equal(headers.get('cache-control'), 'no-store')
+  assert.equal(headers.get('x-frame-options'), 'DENY')
+  assert.equal(headers.get('x-content-type-options'), 'nosniff')
+  const crossSite = await fetch('http://127.0.0.1:5173/api/auth/logout', {
+    method: 'POST',
+    headers: { 'Sec-Fetch-Site': 'cross-site', 'Content-Type': 'application/json' },
+    body: '{}',
+  })
+  assert.equal(crossSite.status, 403)
   const first = await register()
   const second = await register()
   const owner = first.owner
@@ -74,6 +84,21 @@ test('MongoDB accounts, admin permissions, profile persistence, bookmarks and gr
   assert.equal((await call('admin/overview', null, admin.cookie)).status, 200)
   second.cookie = admin.cookie
   const request = (path, body, cookie = login.cookie) => call('quizzes' + path, body, cookie)
+  const users = db.collection('users_v2')
+  await users.updateOne(
+    { _id: owner },
+    { $set: { generationCount: 6, generationUntil: Date.now() + 60000 } }
+  )
+  const limited = await fetch('http://127.0.0.1:5173/api/quizzes', {
+    method: 'POST',
+    headers: { cookie: login.cookie, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mode: 'topic', input: 'Space', difficulty: 'Easy', count: 5 }),
+  })
+  assert.equal(limited.status, 429)
+  assert.ok(Number(limited.headers.get('retry-after')) > 0)
+  assert.equal((await request('', {})).status, 400)
+  assert.equal((await users.findOne({ _id: owner })).generationCount, 7)
+  assert.equal((await users.findOne({ _id: second.owner })).generationCount, undefined)
   const { data: q, status } = await request('', { sample: 'javascript' })
   assert.equal(status, 201)
   assert.deepEqual(q.outcomes, [])

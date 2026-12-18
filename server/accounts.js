@@ -29,7 +29,7 @@ export function accounts(api, { users, sessions, quizzes }) {
   const attempts = new Map()
   let running = 0
   api.use('/auth', async (req, res, next) => {
-    if (!['/login', '/register'].includes(req.path)) return next()
+    if (req.method !== 'POST' || !/^\/(login|register)\/?$/i.test(req.path)) return next()
     const now = Date.now()
     for (const [key, value] of attempts) if (value.until <= now) attempts.delete(key)
     const bucket = attempts.get(req.ip) || { count: 0, until: now + 60000 }
@@ -41,7 +41,6 @@ export function accounts(api, { users, sessions, quizzes }) {
   })
   const cookie = 'qm2_login'
   api.use(async (req, res, next) => {
-    res.set('Cache-Control', 'no-store')
     if (req.method === 'POST' && !req.is('application/json'))
       return res.status(415).json({ error: 'Expected JSON.' })
     const token = req.headers.cookie?.match(/(?:^|; *)qm2_login=([a-f0-9]{64})(?:;|$)/)?.[1]

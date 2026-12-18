@@ -11,10 +11,49 @@ export function createApp(db) {
   const app = express()
   const api = express.Router()
   app.disable('x-powered-by')
+  app.use((req, res, next) => {
+    res.set({
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'no-referrer',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+      'Content-Security-Policy': "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    })
+    next()
+  })
   app.use('/api', api)
+  api.use((req, res, next) => {
+    res.set('Cache-Control', 'no-store')
+    if (req.method === 'POST' && req.get('Sec-Fetch-Site') === 'cross-site')
+      fail(403, 'Open QuizMate directly to make changes.')
+    next()
+  })
   api.use(express.json({ limit: '64kb' }))
   accounts(api, db)
   challenges(api, quizzes)
+  async function generateFor(req, res, options) {
+    // Reserve a slot atomically across tabs and sessions before calling Gemini.
+    const now = Date.now()
+    const expired = { $lte: [{ $ifNull: ['$generationUntil', 0] }, now] }
+    const usage = await db.users.findOneAndUpdate(
+      { _id: req.owner },
+      [
+        {
+          $set: {
+            generationUntil: { $cond: [expired, now + 60000, '$generationUntil'] },
+            generationCount: { $cond: [expired, 1, { $add: ['$generationCount', 1] }] },
+          },
+        },
+      ],
+      { returnDocument: 'after', projection: { generationUntil: 1, generationCount: 1 } }
+    )
+    if (!usage) fail(401, 'Please sign in again.')
+    if (usage.generationCount > 6) {
+      res.set('Retry-After', String(Math.ceil((usage.generationUntil - now) / 1000)))
+      fail(429, 'AI quiz limit reached. Try again in a minute or use Quick practice.')
+    }
+    return generate(options)
+  }
   api.post('/quizzes/:id/bookmark', async (req, res) => {
     const { bookmarked } = req.body || {}
     if (typeof bookmarked !== 'boolean') fail(400, 'Choose a valid bookmark state.')
@@ -79,7 +118,7 @@ export function createApp(db) {
     const round = quiz.round + 1
     const data = quiz.sample
       ? sampleQuiz(quiz.sample, null, round)
-      : await generate({
+      : await generateFor(req, res, {
           title: quiz.title,
           missed: original.questions,
           count: plan.count,
@@ -102,7 +141,7 @@ export function createApp(db) {
   api.post('/quizzes', async (req, res) => {
     const data = req.body?.sample
       ? sampleQuiz(req.body.sample)
-      : await generate(settings(req.body || {}))
+      : await generateFor(req, res, settings(req.body || {}))
     await save(req, res, data)
   })
   api.post('/quizzes/:id/submit', async (req, res) => {
@@ -122,7 +161,12 @@ export function createApp(db) {
     const round = quiz.round + 1
     const data = quiz.sample
       ? sampleQuiz(quiz.sample, missed, round)
-      : await generate({ difficulty: nextLevel(quiz), title: quiz.title, missed, count: missed.length })
+      : await generateFor(req, res, {
+          difficulty: nextLevel(quiz),
+          title: quiz.title,
+          missed,
+          count: missed.length,
+        })
     await save(req, res, { ...data, title: quiz.title, document: quiz.document }, round, quiz._id)
   })
   api.use((req, res) => res.status(404).json({ error: 'Unknown operation.' }))
