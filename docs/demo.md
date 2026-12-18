@@ -11,7 +11,7 @@ Aim for seven minutes. Use the live app and real answers. Keep the API key, envi
 | 3:30–4:25 | Answer review | Filter to missed answers. Compare the selected option, answer key, explanation and any matching excerpt with your notes. |
 | 4:25–5:30 | Smart Revision | Start the follow-up. Point out how the scenario changed. Submit and compare with the original round. |
 | 5:30–6:20 | My quizzes and source code | Filter to revisions. Explain how React, Express, MongoDB and Gemini interact. Show the grading and validation functions. |
-| 6:20–7:00 | Limitations and plans | Describe possible AI errors, browser-specific history and a future delayed recall check. Show the portfolio and live link once published. |
+| 6:20–7:00 | Limitations and plans | Explain how to check AI answers against the notes. Show the study calendar, discuss OCR for scanned pages and open the [live app](https://quizmate-ai-sagar07kr.vercel.app/) from your portfolio. |
 
 ## Sample notes
 
@@ -30,4 +30,4 @@ If Gemini is unavailable, open Solar system under Quick practice. Choose Earth f
 
 ## Submission checks
 
-Connect the personal domain to a portfolio with a link to the deployed app. Add the live URL to the README. Verify the repository, portfolio, app and public or unlisted video in a signed-out browser. The assignment requires a 5–10 minute video.
+Connect the personal domain to a portfolio with a link to the deployed app. Verify the repository, portfolio, app and public or unlisted video in a signed-out browser. The assignment requires a 5–10 minute video.
